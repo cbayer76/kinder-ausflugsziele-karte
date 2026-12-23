@@ -338,6 +338,72 @@
     .to-top.show { display: block; }
   }
 
+  /* ---------- Kopfbereich Desktop (Entwurf 5: Symbolleiste). Mobil (bis 600 px) bleibt der alte Kopf. ---------- */
+  .desk-head, .d-only { display: none; }
+  @media not all and (max-width: 600px) {
+    .m-only { display: none; }
+    .d-only { display: inline; }
+    header { padding: 10px 16px 0; gap: 0; }
+    header > .old-head, header > .toolbar, header > #aiFeedback, header > #realAiBar { display: none; }
+    .desk-head { display: block; }
+    .desk-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+    .desk-head button, .desk-head summary { font-family: inherit; }
+    .desk-head :is(button, summary, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dh-row { display: flex; align-items: center; gap: 12px; }
+    #dhBrand { font-size: 17px; font-weight: 700; white-space: nowrap; }
+    .dh-search { flex: 1 1 200px; min-width: 0; max-width: 620px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 10px; border: 1px solid #c9c9c4; border-radius: 10px; background: #fff; color: var(--text-muted); }
+    .dh-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(47,111,79,.18); }
+    .dh-search svg { width: 17px; height: 17px; }
+    .dh-search input { flex: 1; min-width: 0; border: none; outline: none; background: none; font: inherit; font-size: 13.5px; color: var(--text); }
+    .dh-search input::-webkit-search-cancel-button { cursor: pointer; }
+    #dhAsk { border: none; border-radius: 7px; background: #e3f1e6; color: var(--accent-hover); font-size: 12.5px; font-weight: 600; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+    #dhAsk:hover { background: #d3e8d8; }
+    #dhAsk:disabled { opacity: .55; cursor: default; }
+    body.events-mode #dhAsk { display: none; }
+    #dhView { margin-left: auto; flex: 0 0 auto; }
+    #dhView .view-seg { border-radius: 10px; }
+    #dhView .view-seg button { font-size: 13px; padding: 0 14px; height: 34px; }
+    #dhMenu { position: relative; flex: 0 0 auto; }
+    #dhMenu summary { list-style: none; cursor: pointer; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    #dhMenu summary::-webkit-details-marker { display: none; }
+    #dhMenu summary:hover, #dhMenu[open] summary { background: var(--chip-bg); }
+    .dh-panel { position: absolute; right: 0; top: 42px; z-index: 1300; width: 290px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.16); padding: 6px 0 10px; max-height: calc(100vh - 70px); overflow-y: auto; }
+    .dh-panel h2 { margin: 8px 16px 4px; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .dh-panel .chip, .dh-panel .real-ai-keybtn { display: block; width: 100%; text-align: left; margin: 0; padding: 7px 16px; border: none; border-radius: 0; background: none; color: var(--text); font-size: 13px; }
+    .dh-panel .chip:hover, .dh-panel .real-ai-keybtn:hover { background: var(--chip-bg); }
+    .dh-panel .chip.active { background: #e3f1e6; }
+    #dhTools #exportJson::after, #dhTools #exportCsv::after { content: " – alle Orte herunterladen"; }
+    #dhTools #realAiKeyBtn::after { content: " – API-Key für „KI fragen“"; }
+    .dh-panel .map-switch { margin: 2px 16px 4px; font-size: 12.5px; }
+    .dh-panel .map-switch a, .dh-panel .map-switch span { padding: 5px 14px; }
+    .dh-info { border-top: 1px solid var(--border); margin-top: 8px; padding: 8px 16px 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
+    .dh-info .sub, .dh-info .stats-bar { display: block; margin: 0; font-size: inherit; font-weight: 400; color: inherit; }
+    .dh-cats { display: flex; align-items: stretch; margin-top: 6px; }
+    body.events-mode .dh-cats { display: none; }
+    body.events-mode header { padding-bottom: 10px; }
+    #dhTiles { flex: 1 1 auto; display: flex; min-width: 0; max-width: 1080px; }
+    .dh-tile { flex: 1 1 0; min-width: 0; border: none; border-bottom: 3px solid transparent; background: none; padding: 5px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--text); cursor: pointer; white-space: nowrap; }
+    .dh-tile:hover { background: var(--chip-bg); }
+    .dh-tile.on { border-bottom-color: var(--accent); font-weight: 600; background: #f0f6f1; }
+    .dh-tile.found { border-bottom-color: #d97706; }
+    .dh-count { flex: 0 0 116px; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
+    .dh-count .count-badge { margin: 0; white-space: nowrap; }
+    .dh-count .chip.reset { font-size: 11.5px; padding: 0; color: var(--accent-hover); background: none; }
+    .dh-count:not(.filtered) .chip.reset { visibility: hidden; }
+    #dhStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 8px; font-size: 12.5px; color: var(--text-muted); border-top: 1px solid var(--border); }
+    #dhStatus:not(:has(button)):not(:has(span:not(:empty))) { display: none; }
+    body.events-mode #dhStatus { display: none; }
+    #dhStatus .real-ai-feedback { flex: 0 1 auto; min-height: 0; font-size: 12.5px; }
+    #dhChips { display: contents; }
+    #dhStatus .chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  }
+  @media not all and (max-width: 600px) { @media (max-width: 900px) {
+    .dh-row { gap: 8px; }
+    #dhView .view-seg button { padding: 0 9px; font-size: 12.5px; }
+    .dh-tile { font-size: 11px; }
+    .dh-count { flex-basis: 92px; }
+  } }
+
   #lockScreen {
     position: fixed; inset: 0; background: var(--bg);
     display: flex; align-items: center; justify-content: center;
@@ -376,7 +442,23 @@
 <span id="lockLink">🔒 sperren</span>
 <div id="app" class="locked">
   <header>
-    <div>
+    <div class="desk-head" id="deskHead">
+      <div class="dh-row">
+        <span id="dhBrand" role="heading" aria-level="1">For Kids</span>
+        <div class="dh-search" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="dhQuery" type="search" autocomplete="off" aria-label="Suche" placeholder="Ort suchen oder Frage stellen" /><button type="button" id="dhAsk" title="Stellt den eingegebenen Text als Frage an Claude. Kostenpflichtig über deinen eigenen API-Key, wird nur beim Klick gesendet.">KI fragen</button></div>
+        <span id="dhView"></span>
+        <details id="dhMenu"><summary aria-label="Mehr: Karten-Optionen, Export, Benachrichtigungen" title="Mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></summary>
+          <div class="dh-panel">
+            <h2>Auf der Karte</h2><div id="dhMapOpts"></div>
+            <h2>Karte wechseln</h2><div id="dhSwitch"></div>
+            <h2>Daten und Hinweise</h2><div id="dhTools"></div>
+            <div class="dh-info" id="dhInfo"></div>
+          </div></details>
+      </div>
+      <div class="dh-cats"><div id="dhTiles" role="group" aria-label="Kategorien"></div><div class="dh-count" id="dhCount"></div></div>
+      <div id="dhStatus" aria-live="polite"><span id="dhChips"></span><span id="dhNote"></span></div>
+    </div>
+    <div class="old-head">
       <h1>For Kids – Ausflugsziele-Karte</h1>
       <span class="map-switch"><span class="on">Kinder</span><a href="https://cbayer76.github.io/erwachsenen-ausflugsziele-karte/">Erwachsene</a></span>
       <span class="sub">Fahrzeit ab Schwabach (echte Route) · Stand: 20.08.2026</span>
@@ -398,10 +480,10 @@
       </label>
       <span id="visibleCount" class="count-badge"></span>
       <span class="view-seg" id="viewSeg">
-        <button type="button" data-view="both" class="on">🗺️ Karte + Liste</button>
-        <button type="button" data-view="list">📋 Nur Liste</button>
-        <button type="button" data-view="table">📊 Tabelle</button>
-        <button type="button" data-view="events" title="Kommende Events für Kinder unter 10 Jahren (wöchentlich aktualisiert)">📅 Events<span class="ev-count" id="evNewCount" hidden></span></button>
+        <button type="button" data-view="both" class="on"><span class="m-only">🗺️ Karte + Liste</span><span class="d-only">Karte</span></button>
+        <button type="button" data-view="list"><span class="m-only">📋 Nur Liste</span><span class="d-only">Liste</span></button>
+        <button type="button" data-view="table"><span class="m-only">📊 Tabelle</span><span class="d-only">Tabelle</span></button>
+        <button type="button" data-view="events" title="Kommende Events für Kinder unter 10 Jahren (wöchentlich aktualisiert)"><span class="m-only">📅 Events</span><span class="d-only">Events</span><span class="ev-count" id="evNewCount" hidden></span></button>
       </span>
       <button class="chip action" id="exportJson">⬇ JSON</button>
       <button class="chip action" id="exportCsv">⬇ CSV</button>
@@ -1059,6 +1141,7 @@ function matchesFilter(p) {
     if (p.lat == null || p.lon == null) return false;
     if (!map.getBounds().contains([p.lat, p.lon])) return false;
   }
+  if (!MOBILE_MQ.matches && !activeGroups.has(p.group)) return false; // Desktop: Kategorie und Suche gelten zusammen
   if (externalAiNames) {
     if (!externalAiNames.has(p.name)) return false;
     if (searchTerm && !p.name.toLowerCase().includes(searchTerm)) return false;
@@ -1231,6 +1314,7 @@ function render() {
   updateDeleteBar();
   updateFilterToggle();
   if (tableMode) renderTable();
+  syncDeskHead(indexed.length);
 }
 
 // ---------- Comparison table (8 columns per category, kid-focused) ----------
@@ -1420,7 +1504,7 @@ function renderEvents() {
   const srcs = (EV.data.sources || []).map(s => s.name).join(', ');
   h += `<div class="ev-meta">Stand der letzten Suche: ${evFmtDay(EV.data.today)} · ${list.length} von ${all.length} Events
     <span class="ev-info" title="Wöchentlich (montags) automatisch gesammelt aus: ${escapeHtml(srcs)}. Nur Events für Kinder unter 10 Jahren, bis 1 Std. Fahrzeit ab Schwabach sowie Bamberg, Bayreuth und München. Angaben ohne Gewähr – vor dem Besuch beim Veranstalter prüfen. „Neu“ = in den letzten 7 Tagen zuerst gefunden.">ⓘ</span>
-    · Kategorie-Filter oben wirken hier nicht, die Namenssuche schon.</div>`;
+    ${MOBILE_MQ.matches ? '· Kategorie-Filter oben wirken hier nicht, die Namenssuche schon.' : ''}</div>`;
   const ongoing = list.filter(e => e.ongoing), dated = list.filter(e => !e.ongoing);
   if (!list.length) h += `<div class="ev-empty">Keine Events für diese Auswahl. Filter entfernen, um mehr zu sehen.</div>`;
   if (ongoing.length) h += `<details class="ev-ongoing"><summary>Laufende Angebote (${ongoing.length}) – Ausstellungen, Eisbahnen und Ähnliches</summary>${ongoing.map(evRow).join('')}</details>`;
@@ -1517,6 +1601,7 @@ function setView(v) {
   document.body.classList.toggle('table-mode', tableMode);
   document.body.classList.toggle('list-only', v === 'list');
   document.body.classList.toggle('events-mode', v === 'events');
+  routeQuery();
   if (v === 'events') renderEvents();
   document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
@@ -1524,6 +1609,129 @@ function setView(v) {
   if (v === 'both') setTimeout(() => map.invalidateSize(), 50);
 }
 document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+// ---------- Kopfbereich Desktop ----------
+// Die vorhandenen Bedienelemente werden am Desktop in den neuen Kopf umgehängt und mobil an ihren alten Platz zurück.
+// Symbole: Lucide (ISC-Lizenz, lucide.dev), Spielplatz selbst gezeichnet.
+const CAT_ICONS = {
+  "alle": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>",
+  "Freizeitpark": "<path d=\"M6 19V5\"/><path d=\"M10 19V6.8\"/><path d=\"M14 19v-7.8\"/><path d=\"M18 5v4\"/><path d=\"M18 19v-6\"/><path d=\"M22 19V9\"/><path d=\"M2 19V9a4 4 0 0 1 4-4c2 0 4 1.33 6 4s4 4 6 4a4 4 0 1 0-3-6.65\"/>",
+  "Indoor-Spielplatz": "<path d=\"M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2\"/><rect x=\"14\" y=\"2\" width=\"8\" height=\"8\" rx=\"1\"/>",
+  "Sport": "<path d=\"M11 7a16 16 20 0 1 10.98 4.362\"/><path d=\"M12 12a13 13 0 0 1-8.66 5\"/><path d=\"M16.83 13.634a16 16 0 0 1-9.267 7.328\"/><path d=\"M20.66 17A13 13 0 0 0 12 12a13 13 0 0 1 0-10\"/><path d=\"M8.17 15.366a16 16 0 0 1-1.713-11.69\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>",
+  "Hotel": "<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/><path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/><path d=\"M12 4v6\"/><path d=\"M2 18h20\"/>",
+  "Camping": "<path d=\"M3.5 21 14 3\"/><path d=\"M20.5 21 10 3\"/><path d=\"M15.5 21 12 15l-3.5 6\"/><path d=\"M2 21h20\"/>",
+  "Schwimmbäder": "<path d=\"M19 5a2 2 0 0 0-2 2v11\"/><path d=\"M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M7 13h10\"/><path d=\"M7 9h10\"/><path d=\"M9 5a2 2 0 0 0-2 2v11\"/>",
+  "Museum & Sehenswürdigkeit": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>",
+  "Sonstiges": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>",
+  "Spielplatz": "<path d=\"M3 4h18\"/><path d=\"M6 4 3 21\"/><path d=\"m18 4 3 17\"/><path d=\"M9.5 4v11\"/><path d=\"M14.5 4v11\"/><path d=\"M8 15h8\"/>"
+};
+const CAT_SHORT = { "Freizeitpark": "Park", "Indoor-Spielplatz": "Indoor", "Schwimmbäder": "Bäder", "Museum & Sehenswürdigkeit": "Museum" };
+const dh = id => document.getElementById(id);
+const DESK_PLACES = [['#viewSeg', 'dhView'], ['#mapBoundsLabel', 'dhMapOpts'], ['#otherLabel', 'dhMapOpts'], ['#eventsMapLabel', 'dhMapOpts'],
+  ['.map-switch', 'dhSwitch'], ['#evPushBtn', 'dhTools'], ['#exportJson', 'dhTools'], ['#exportCsv', 'dhTools'], ['#realAiKeyBtn', 'dhTools'],
+  ['header .sub', 'dhInfo'], ['#statsBar', 'dhInfo'], ['#visibleCount', 'dhCount'], ['#resetFilters', 'dhCount'], ['#realAiFeedback', 'dhStatus']]
+  .map(([sel, to]) => { const el = document.querySelector(sel), home = document.createComment(sel); el.before(home); return { el, home, to }; });
+function placeHead() {
+  DESK_PLACES.forEach(({ el, home, to }) => MOBILE_MQ.matches ? home.after(el) : dh(to).appendChild(el));
+}
+
+function catTile(key, label, title, color, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'dh-tile'; b.dataset.cat = key; b.title = title;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${color}">${CAT_ICONS[key]}</svg><span>${escapeHtml(label)}</span>`;
+  b.addEventListener('click', onClick);
+  dh('dhTiles').appendChild(b);
+}
+const allGroups = () => Object.keys(GROUPS);
+catTile('alle', 'Alle', 'Alle Kategorien zeigen', 'var(--accent)', () => { activeGroups = new Set(allGroups()); syncChipVisuals(); render(); });
+allGroups().forEach(g => catTile(g, CAT_SHORT[g] || g, `${g}: Klick wählt aus, zweiter Klick hebt auf. Mehrere möglich.`, GROUPS[g].color, () => {
+  if (activeGroups.size === allGroups().length) activeGroups = new Set([g]);
+  else if (activeGroups.has(g)) activeGroups.delete(g); else activeGroups.add(g);
+  if (!activeGroups.size) activeGroups = new Set(allGroups());
+  syncChipVisuals(); render();
+}));
+
+// Ein Suchfeld: Name eines Ortes → Namenssuche, sonst Suche nach Kategorie/Entfernung/Land/Stichwort.
+function queryKind(text) {
+  const q = text.trim().toLowerCase();
+  if (!q) return null;
+  if (viewMode === 'events') return 'name';
+  const parsed = parseAIQuery(q);
+  if (parsed && !parsed.terms.length) return 'smart';
+  return DATA.some(p => !deletedNames.has(p.name) && p.name.toLowerCase().includes(q)) ? 'name' : 'smart';
+}
+let routing = false;
+function setField(id, v) {
+  if (dh(id).value === v) return;
+  dh(id).value = v;
+  dh(id).dispatchEvent(new Event('input'));
+}
+function routeQuery(typed) {
+  if (MOBILE_MQ.matches) return;
+  const text = dh('dhQuery').value;
+  if (typed && externalAiNames) dh('realAiClear').click();
+  if (typed) dh('realAiFeedback').textContent = '';
+  if (externalAiNames) { setField('search', ''); syncDeskHead(); return; }
+  const kind = queryKind(text);
+  routing = true;
+  setField('search', kind === 'name' ? text : '');
+  setField('aiSearch', kind === 'smart' ? text : '');
+  routing = false;
+  syncDeskHead();
+}
+let shownCount = 0;
+function syncDeskHead(n) {
+  if (n != null) shownCount = n;
+  if (MOBILE_MQ.matches || routing) return;
+  const all = activeGroups.size === allGroups().length;
+  document.querySelectorAll('.dh-tile').forEach(b => {
+    const on = b.dataset.cat === 'alle' ? all : !all && activeGroups.has(b.dataset.cat);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    b.classList.toggle('found', !!(aiParsed && aiParsed.groups && aiParsed.groups.has(b.dataset.cat)));
+  });
+  const q = dh('dhQuery'), ev = viewMode === 'events';
+  const text = externalAiNames && !ev ? dh('realAiInput').value : dh('search').value || dh('aiSearch').value;
+  if (q.value.trim() !== text.trim()) q.value = text;
+  q.placeholder = ev ? 'Event suchen: Titel, Veranstaltungsort oder Stadt' : 'Ort suchen oder Frage stellen';
+  dh('statsBar').textContent = dh('statsBar').textContent.replace(/^· /, '');
+  const chips = [], both = viewMode === 'both';
+  if (searchTerm) chips.push(['q', `Name enthält „${dh('search').value.trim()}“`]);
+  if (aiParsed) chips.push(['q', `Suche: ${aiParsed.explainParts.join(' · ')}`]);
+  if (externalAiNames) chips.push(['ai', 'Antwort der KI']);
+  if (both && mapBoundsFilterActive) chips.push(['bounds', 'Nur Kartenausschnitt']);
+  if (both && dh('otherToggle').checked) chips.push(['other', 'Erwachsenen-Orte auf der Karte']);
+  if (both && dh('eventsMapToggle').checked) chips.push(['events', 'Events auf der Karte']);
+  dh('dhChips').innerHTML = chips.map(([k, l]) => `<button type="button" class="chip active" data-off="${k}" title="Entfernen">${escapeHtml(l)} ✕</button>`).join('');
+  dh('dhNote').textContent = shownCount ? '' : 'Keine Orte für diese Auswahl. Filter entfernen, um mehr zu sehen.';
+  dh('dhCount').classList.toggle('filtered', !all || !!searchTerm || !!aiParsed || !!externalAiNames || mapBoundsFilterActive);
+}
+dh('dhChips').addEventListener('click', e => {
+  const k = e.target.dataset.off;
+  if (k === 'q') { dh('dhQuery').value = ''; routeQuery(true); }
+  if (k === 'ai') dh('realAiClear').click();
+  const box = { bounds: 'mapBoundsToggle', other: 'otherToggle', events: 'eventsMapToggle' }[k];
+  if (box) dh(box).click();
+  if (k) dh('dhQuery').focus();
+});
+dh('dhQuery').addEventListener('input', () => routeQuery(true));
+['otherToggle', 'eventsMapToggle'].forEach(id => dh(id).addEventListener('change', () => syncDeskHead()));
+dh('realAiClear').addEventListener('click', () => { dh('realAiInput').value = ''; syncDeskHead(); });
+dh('dhAsk').addEventListener('click', async () => {
+  const text = dh('dhQuery').value.trim(), fb = dh('realAiFeedback');
+  if (!text) { fb.textContent = 'Bitte zuerst eine Frage eintippen, z. B. „Was ist im Umkreis von 20 km um München?“'; dh('dhQuery').focus(); return; }
+  if (!getApiKey()) { fb.textContent = 'KI-Fragen brauchen einen Anthropic-API-Key. Du kannst ihn oben rechts unter „⋯“ bei „Key“ eintragen.'; return; }
+  dh('realAiInput').value = text;
+  dh('dhAsk').disabled = true;
+  try { await askRealAI(text); } finally { dh('dhAsk').disabled = false; }
+  if (externalAiNames) setField('search', '');
+  syncDeskHead();
+});
+document.addEventListener('click', e => { const m = dh('dhMenu'); if (m.open && !m.contains(e.target)) m.open = false; }, true);
+document.addEventListener('keydown', e => { const m = dh('dhMenu'); if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus(); } });
+new ResizeObserver(() => { if (!MOBILE_MQ.matches && viewMode === 'both') map.invalidateSize(); }).observe(dh('deskHead'));
+MOBILE_MQ.addEventListener('change', () => { placeHead(); render(); });
+placeHead();
 
 render();
 try { const sv = localStorage.getItem(VIEW_KEY); if (sv === 'list' || sv === 'table' || sv === 'events') setView(sv); } catch (e) {}
