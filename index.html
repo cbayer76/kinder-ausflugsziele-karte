@@ -75,6 +75,14 @@
   .ev-wrap { max-width: 900px; margin: 0 auto; padding: 10px 14px 40px; }
   .ev-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
   .ev-filters select { font: inherit; font-size: 11.5px; border: 1px solid var(--border); background: var(--chip-bg); border-radius: 14px; padding: 3px 8px; color: var(--text); }
+  .ev-multi { position: relative; font-size: 11.5px; }
+  .ev-multi summary { list-style: none; cursor: pointer; border: 1px solid var(--border); background: var(--chip-bg); border-radius: 14px; padding: 3px 10px; color: var(--text); white-space: nowrap; }
+  .ev-multi summary::-webkit-details-marker { display: none; }
+  .ev-multi summary::after { content: '▾'; margin-left: 6px; font-size: 13px; line-height: 1; }
+  .ev-multi[open] summary::after { content: '▴'; }
+  .ev-multi-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 210px; max-height: 300px; overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+  .ev-multi-list label { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer; }
+  .ev-multi-list label:hover { background: var(--chip-bg); }
   .ev-active { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
   .ev-active .chip { font-size: 11px; }
   .ev-meta { font-size: 11px; color: var(--text-muted); margin: 4px 0 8px; }
@@ -1298,7 +1306,7 @@ document.getElementById('tablePane').addEventListener('click', e => {
   renderTable();
 });
 // ---------- Event-Anzeiger: kommende Events aus events.json (wöchentlich aktualisiert, getrennt von den Orten) ----------
-const EV = { data: null, error: null, f: { days: 92, city: '', arts: new Set(), age: '', free: false, onlyNew: false } };
+const EV = { data: null, error: null, f: { days: 92, cities: new Set(), radius: 0, arts: new Set(), age: '', free: false, onlyNew: false } };
 const EV_NEW_DAYS = 7;
 const EV_MAP_KEY = 'kidsmap_events_map_v1';
 const EV_WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -1329,7 +1337,8 @@ function evUpcoming() {
 function evMatches(e) {
   const f = EV.f, last = evAddDays(evToday(), f.days);
   if (e.start.slice(0, 10) > last) return false;
-  if (f.city && e.city !== f.city) return false;
+  if (f.cities.size && !f.cities.has(e.city)) return false;
+  if (f.radius && !(e.distanceKm != null && e.distanceKm <= f.radius)) return false;  // Luftlinie ab Schwabach
   if (f.arts.size && !f.arts.has(e.art)) return false;
   if (f.age !== '' && e.age && e.age.min != null) { const a = +f.age; if (e.age.min > a || (e.age.max != null && e.age.max < a)) return false; }
   if (f.free && e.free !== true) return false;
@@ -1384,17 +1393,24 @@ function renderEvents() {
   const cities = Object.entries(count(all, 'city')).filter(([c]) => c).sort((a, b) => (b[0] === 'Schwabach') - (a[0] === 'Schwabach') || b[1] - a[1]);
   const arts = Object.entries(count(all, 'art')).sort((a, b) => b[1] - a[1]);
   const nNew = all.filter(evIsNew).length;
+  f.cities.forEach(c => { if (!cities.some(([x]) => x === c)) cities.push([c, 0]); });  // gewählte Stadt bleibt abwählbar
+  const box = document.getElementById('evCities'), cityOpen = !!(box && box.open);
+  const cityScroll = cityOpen ? box.querySelector('.ev-multi-list').scrollTop : 0;
+  const act0 = document.activeElement, focus = !act0 || !wrap.contains(act0) ? null : act0.dataset.city ? ['city', act0.dataset.city] : act0.id ? ['id', act0.id] : null;
   const opt = (v, l, sel) => `<option value="${escapeHtml(v)}"${sel ? ' selected' : ''}>${escapeHtml(l)}</option>`;
   let h = `<div class="ev-filters">
     <select id="evDays" title="Zeitraum ab heute">${[[7, 'Nächste 7 Tage'], [28, 'Nächste 4 Wochen'], [92, 'Nächste 3 Monate']].map(([v, l]) => opt(v, l, f.days === v)).join('')}</select>
-    <select id="evCity" title="Stadt">${opt('', 'Alle Städte', !f.city)}${cities.map(([c, n]) => opt(c, `${c} (${n})`, f.city === c)).join('')}</select>
+    <details class="ev-multi" id="evCities"${cityOpen ? ' open' : ''}><summary title="Mehrere Städte wählbar">${!f.cities.size ? 'Alle Städte' : f.cities.size === 1 ? escapeHtml([...f.cities][0]) : f.cities.size + ' Städte'}</summary>
+      <div class="ev-multi-list" role="group" aria-label="Städte">${cities.map(([c, n]) => `<label><input type="checkbox" data-city="${escapeHtml(c)}"${f.cities.has(c) ? ' checked' : ''}>${escapeHtml(c)} (${n})</label>`).join('')}</div></details>
+    <select id="evRadius" title="Umkreis in Kilometern Luftlinie ab Schwabach. Zusammen mit der Städteauswahl gilt beides: gewählte Stadt und im Umkreis.">${[[0, 'Ganze Region'], [15, 'Umkreis: 15 km'], [30, 'Umkreis: 30 km'], [50, 'Umkreis: 50 km']].map(([v, l]) => opt(v, l, f.radius === v)).join('')}</select>
     <select id="evAge" title="Alter des Kindes: zeigt Events, deren Altersempfehlung passt. Events ohne Altersangabe bleiben sichtbar.">${opt('', 'Alle Alter', f.age === '')}${[3, 4, 5, 6, 7, 8, 9].map(a => opt(a, `passt für ${a} J.`, f.age === String(a))).join('')}</select>
     <button class="chip${f.free ? ' active' : ''}" data-ev="free">Kostenlos</button>
     <button class="chip${f.onlyNew ? ' active' : ''}" data-ev="new">Nur neue (${nNew})</button>
   </div><div class="ev-filters">${arts.map(([a, n]) => `<button class="chip${f.arts.has(a) ? ' active' : ''}" data-art="${escapeHtml(a)}">${escapeHtml(a)} (${n})</button>`).join('')}</div>`;
   const act = [];
   if (f.days !== 92) act.push(['days', f.days === 7 ? 'Nächste 7 Tage' : 'Nächste 4 Wochen']);
-  if (f.city) act.push(['city', 'Stadt: ' + f.city]);
+  f.cities.forEach(c => act.push(['city:' + c, 'Stadt: ' + c]));
+  if (f.radius) act.push(['radius', `Umkreis: ${f.radius} km`]);
   if (f.age !== '') act.push(['age', `passt für ${f.age} J.`]);
   if (f.free) act.push(['free', 'Kostenlos']);
   if (f.onlyNew) act.push(['new', 'Nur neue']);
@@ -1418,11 +1434,17 @@ function renderEvents() {
     h += evRow(e, grp);
   }
   wrap.innerHTML = h;
+  if (cityOpen) wrap.querySelector('.ev-multi-list').scrollTop = cityScroll;
+  if (focus) { const t = focus[0] === 'id' ? document.getElementById(focus[1]) : [...wrap.querySelectorAll('[data-city]')].find(x => x.dataset.city === focus[1]); if (t) t.focus({ preventScroll: true }); }
 }
+// Städteliste schließen: Klick daneben oder Esc
+document.addEventListener('click', e => { const d = document.getElementById('evCities'); if (d && d.open && !d.contains(e.target)) d.open = false; }, true);
+document.addEventListener('keydown', e => { const d = document.getElementById('evCities'); if (e.key === 'Escape' && d && d.open) { d.open = false; d.querySelector('summary').focus(); } });
 document.getElementById('eventsPane').addEventListener('change', e => {
   const f = EV.f;
   if (e.target.id === 'evDays') f.days = +e.target.value;
-  if (e.target.id === 'evCity') f.city = e.target.value;
+  if (e.target.dataset.city) e.target.checked ? f.cities.add(e.target.dataset.city) : f.cities.delete(e.target.dataset.city);
+  if (e.target.id === 'evRadius') f.radius = +e.target.value;
   if (e.target.id === 'evAge') f.age = e.target.value;
   renderEvents(); evRenderMap();
 });
@@ -1433,7 +1455,7 @@ document.getElementById('eventsPane').addEventListener('click', e => {
   else if (b.dataset.art) { f.arts.has(b.dataset.art) ? f.arts.delete(b.dataset.art) : f.arts.add(b.dataset.art); }
   else if (b.dataset.clear) {
     const k = b.dataset.clear;
-    if (k === 'days') f.days = 92; else if (k === 'city') f.city = ''; else if (k === 'age') f.age = '';
+    if (k === 'days') f.days = 92; else if (k.startsWith('city:')) f.cities.delete(k.slice(5)); else if (k === 'radius') f.radius = 0; else if (k === 'age') f.age = '';
     else if (k === 'free') f.free = false; else if (k === 'new') f.onlyNew = false;
     else if (k.startsWith('art:')) f.arts.delete(k.slice(4));
     else if (k === 'search') { document.getElementById('search').value = ''; searchTerm = ''; render(); }
