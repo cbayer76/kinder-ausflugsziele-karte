@@ -68,6 +68,37 @@
   body.list-only #map-pane { display: none; }
   body.list-only #list-pane { flex: 1; border-left: none; border-top: none; }
   body.list-only .card-list { max-width: 900px; margin: 0 auto; }
+  /* ---------- Event-Anzeiger ---------- */
+  #eventsPane { display: none; flex: 1; overflow: auto; background: var(--panel); }
+  body.events-mode #eventsPane { display: block; }
+  body.events-mode #map-pane, body.events-mode #list-pane, body.events-mode #tablePane { display: none; }
+  .ev-wrap { max-width: 900px; margin: 0 auto; padding: 10px 14px 40px; }
+  .ev-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .ev-filters select { font: inherit; font-size: 11.5px; border: 1px solid var(--border); background: var(--chip-bg); border-radius: 14px; padding: 3px 8px; color: var(--text); }
+  .ev-active { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+  .ev-active .chip { font-size: 11px; }
+  .ev-meta { font-size: 11px; color: var(--text-muted); margin: 4px 0 8px; }
+  .ev-info { cursor: help; border: 1px solid var(--border); border-radius: 50%; padding: 0 5px; font-size: 10px; margin-left: 4px; }
+  .ev-week { font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--border); }
+  .ev-row { display: flex; gap: 12px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; background: #fff; }
+  .ev-row.cancelled .ev-title { text-decoration: line-through; color: var(--text-muted); }
+  .ev-date { min-width: 50px; text-align: center; border-right: 1px solid var(--border); padding-right: 10px; }
+  .ev-date .d { font-size: 20px; font-weight: 600; line-height: 1.1; }
+  .ev-date .m { font-size: 10.5px; color: var(--text-muted); }
+  .ev-title { font-size: 13.5px; font-weight: 600; }
+  .ev-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+  .ev-sub a { color: var(--accent); }
+  .ev-badge { display: inline-block; font-size: 10.5px; font-weight: 600; border-radius: 10px; padding: 1px 7px; margin-left: 5px; vertical-align: 1px; }
+  .ev-badge.new { background: #e3f1e6; color: #24583e; }
+  .ev-badge.free { background: #e6f1fb; color: #0c447c; }
+  .ev-badge.sold { background: #fcebeb; color: #791f1f; }
+  .ev-badge.unk { background: #faeeda; color: #633806; }
+  .ev-badge.stale { background: #efefef; color: #444; }
+  .ev-ongoing { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin: 8px 0; background: var(--bg); }
+  .ev-ongoing summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .ev-empty { padding: 30px 10px; text-align: center; color: var(--text-muted); font-size: 13px; }
+  .view-seg .ev-count { background: #e3f1e6; color: #24583e; border-radius: 9px; padding: 0 6px; font-size: 10px; font-weight: 600; margin-left: 4px; }
+  .view-seg button.on .ev-count { background: #fff; }
   .view-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--chip-bg); }
   .view-seg button { border: none; background: none; font: inherit; font-size: 11.5px; padding: 3px 10px; color: var(--text); cursor: pointer; white-space: nowrap; }
   .view-seg button + button { border-left: 1px solid var(--border); }
@@ -354,14 +385,19 @@
       <label class="chip" id="otherLabel" for="otherToggle" title="Erwachsenen-Orte einblenden: Orte aus der Erwachsenenkarte zusätzlich blass auf der Karte zeigen">
         <input type="checkbox" id="otherToggle" style="margin-right:5px; vertical-align:middle;" />Erwachsenen-Orte<span class="other-status" id="otherStatus"></span>
       </label>
+      <label class="chip" id="eventsMapLabel" for="eventsMapToggle" title="Events auf der Karte zeigen: eigene Kalender-Pins, je Veranstaltungsort einer. Events erscheinen nie in der Ortsliste, Tabelle oder Rundtour.">
+        <input type="checkbox" id="eventsMapToggle" style="margin-right:5px; vertical-align:middle;" />Events auf Karte
+      </label>
       <span id="visibleCount" class="count-badge"></span>
       <span class="view-seg" id="viewSeg">
         <button type="button" data-view="both" class="on">🗺️ Karte + Liste</button>
         <button type="button" data-view="list">📋 Nur Liste</button>
         <button type="button" data-view="table">📊 Tabelle</button>
+        <button type="button" data-view="events" title="Kommende Events für Kinder unter 10 Jahren (wöchentlich aktualisiert)">📅 Events<span class="ev-count" id="evNewCount" hidden></span></button>
       </span>
       <button class="chip action" id="exportJson">⬇ JSON</button>
       <button class="chip action" id="exportCsv">⬇ CSV</button>
+      <button class="chip action" id="evPushBtn" title="Push-Nachricht auf dieses Gerät, wenn es neue Kinder-Events gibt (montags). Auf dem iPhone nur aus der Home-Bildschirm-App.">🔔 Benachrichtigungen</button>
       <button class="chip reset" id="resetFilters">Filter zurücksetzen</button>
     </div>
     <div id="aiFeedback" class="ai-feedback"></div>
@@ -377,6 +413,7 @@
   <main>
     <div id="map-pane"></div>
     <div id="tablePane"></div>
+    <div id="eventsPane"><div class="ev-wrap" id="evWrap"><div class="ev-empty">Events werden geladen …</div></div></div>
     <div id="list-pane">
       <button id="toTop" class="to-top" type="button" aria-label="Nach oben">↑</button>
       <div id="routeBar" class="route-bar">
@@ -1260,12 +1297,205 @@ document.getElementById('tablePane').addEventListener('click', e => {
   if (tableSort.key === k) tableSort.dir *= -1; else tableSort = { key: k, dir: 1 };
   renderTable();
 });
+// ---------- Event-Anzeiger: kommende Events aus events.json (wöchentlich aktualisiert, getrennt von den Orten) ----------
+const EV = { data: null, error: null, f: { days: 92, city: '', arts: new Set(), age: '', free: false, onlyNew: false } };
+const EV_NEW_DAYS = 7;
+const EV_MAP_KEY = 'kidsmap_events_map_v1';
+const EV_WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const EV_MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const EV_MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const evLayer = L.layerGroup();
+function evToday() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()); }
+function evNow() { return evToday() + 'T' + new Date().toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }); }
+function evDate(s) { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); }
+function evAddDays(s, n) { return new Date(evDate(s).getTime() + n * 864e5).toISOString().slice(0, 10); }
+function evFmtDay(s) { const d = evDate(s); return `${EV_WD[d.getUTCDay()]} ${d.getUTCDate()}.${d.getUTCMonth() + 1}.${d.getUTCFullYear()}`; }
+function evIsNew(e) { return !e.baseline && (evDate(evToday()) - evDate(e.firstSeen)) / 864e5 < EV_NEW_DAYS; }
+function evLoad() {
+  const fail = msg => { EV.error = msg; evAfterLoad(); };
+  const done = txt => { try { EV.data = JSON.parse(txt); } catch (e) { return fail('Die Event-Daten sind beschädigt. Bitte später erneut versuchen.'); } evAfterLoad(); };
+  if (location.protocol === 'file:') {  // lokale Datei: fetch() geht hier nicht
+    const x = new XMLHttpRequest(); x.open('GET', 'events.json');
+    x.onload = () => (x.status === 0 || x.status === 200) && x.responseText ? done(x.responseText) : fail('Events konnten nicht geladen werden.');
+    x.onerror = () => fail('Events konnten nicht geladen werden.'); x.send(); return;
+  }
+  fetch('events.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(); return r.text(); }).then(done)
+    .catch(() => fail('Events konnten nicht geladen werden. Bitte später erneut versuchen.'));
+}
+function evUpcoming() {
+  const now = evNow(), today = now.slice(0, 10);
+  return EV.data.events.filter(e => e.ongoing ? e.until >= today : (e.start >= now || (e.end && e.end >= now)));
+}
+function evMatches(e) {
+  const f = EV.f, last = evAddDays(evToday(), f.days);
+  if (e.start.slice(0, 10) > last) return false;
+  if (f.city && e.city !== f.city) return false;
+  if (f.arts.size && !f.arts.has(e.art)) return false;
+  if (f.age !== '' && e.age && e.age.min != null) { const a = +f.age; if (e.age.min > a || (e.age.max != null && e.age.max < a)) return false; }
+  if (f.free && e.free !== true) return false;
+  if (f.onlyNew && !evIsNew(e)) return false;
+  if (searchTerm && !`${e.title} ${e.venue} ${e.city}`.toLowerCase().includes(searchTerm)) return false;
+  return true;
+}
+function evAfterLoad() {
+  const n = EV.data ? evUpcoming().filter(evIsNew).length : 0;
+  const b = document.getElementById('evNewCount');
+  b.hidden = !n; b.textContent = n ? `${n} neu` : '';
+  if (viewMode === 'events') renderEvents();
+  evRenderMap();
+}
+function evBadges(e) {
+  let h = '';
+  if (evIsNew(e)) h += '<span class="ev-badge new">Neu</span>';
+  if (e.status === 'abgesagt') h += '<span class="ev-badge sold">Abgesagt</span>';
+  if (e.status === 'ausverkauft') h += '<span class="ev-badge sold">Ausverkauft</span>';
+  if (e.free === true) h += '<span class="ev-badge free">kostenlos</span>';
+  if (!e.age) h += '<span class="ev-badge unk" title="Der Veranstalter nennt kein Mindestalter">Alter unbekannt</span>';
+  if (e.stale) h += '<span class="ev-badge stale" title="Quelle war beim letzten Lauf nicht erreichbar">Stand vom ' + escapeHtml(e.checked) + '</span>';
+  return h;
+}
+function evRow(e, same) {
+  const d = evDate(e.start);
+  const grp = same && same.length > 1 ? same : null;  // mehrere Vorstellungen am selben Tag: eine Zeile
+  const time = e.ongoing ? `bis ${evFmtDay(e.until).slice(3)}` : e.allDay ? 'ganztägig'
+    : grp ? grp.map(x => x.start.slice(11, 16) + (x.status === 'ausverkauft' ? ' (ausverk.)' : x.status === 'abgesagt' ? ' (abgesagt)' : '')).join(' · ') + ' ·' : e.start.slice(11, 16);
+  if (grp) e = Object.assign({}, e, { status: grp.every(x => x.status === 'ausverkauft') ? 'ausverkauft' : grp.every(x => x.status === 'abgesagt') ? 'abgesagt' : 'ok' });
+  const sub = [
+    escapeHtml(!e.venue ? e.city : e.venue.includes(e.city) ? e.venue : `${e.venue}, ${e.city}`), escapeHtml(e.art),
+    e.age ? escapeHtml(e.age.text || `ab ${e.age.min} J.`) : null,
+    e.price && e.price !== 'kostenlos' ? escapeHtml(e.price) : null,
+    e.driveMin != null ? `🚗 ${formatDuration(e.driveMin)}` : null,
+    `<a href="${escapeHtml(e.url)}" target="_blank" rel="noopener">Zum Veranstalter ↗</a>`,
+  ].filter(Boolean).join(' · ');
+  return `<div class="ev-row${e.status === 'abgesagt' ? ' cancelled' : ''}">
+    <div class="ev-date"><div class="d">${d.getUTCDate()}</div><div class="m">${EV_WD[d.getUTCDay()]} · ${EV_MON[d.getUTCMonth()]}</div></div>
+    <div><div class="ev-title">${time} ${escapeHtml(e.title)}${evBadges(e)}</div><div class="ev-sub">${sub}</div></div></div>`;
+}
+function evWeekLabel(mon) {
+  const a = evDate(mon), b = evDate(evAddDays(mon, 6));
+  return a.getUTCMonth() === b.getUTCMonth() ? `Woche ${a.getUTCDate()}.–${b.getUTCDate()}. ${EV_MONL[b.getUTCMonth()]}`
+    : `Woche ${a.getUTCDate()}. ${EV_MONL[a.getUTCMonth()]} – ${b.getUTCDate()}. ${EV_MONL[b.getUTCMonth()]}`;
+}
+function renderEvents() {
+  const wrap = document.getElementById('evWrap');
+  if (!EV.data) { wrap.innerHTML = `<div class="ev-empty">${EV.error ? '⚠ ' + escapeHtml(EV.error) : 'Events werden geladen …'}</div>`; return; }
+  const f = EV.f, all = evUpcoming(), list = all.filter(evMatches);
+  const count = (arr, k) => arr.reduce((m, e) => (m[e[k]] = (m[e[k]] || 0) + 1, m), {});
+  const cities = Object.entries(count(all, 'city')).filter(([c]) => c).sort((a, b) => (b[0] === 'Schwabach') - (a[0] === 'Schwabach') || b[1] - a[1]);
+  const arts = Object.entries(count(all, 'art')).sort((a, b) => b[1] - a[1]);
+  const nNew = all.filter(evIsNew).length;
+  const opt = (v, l, sel) => `<option value="${escapeHtml(v)}"${sel ? ' selected' : ''}>${escapeHtml(l)}</option>`;
+  let h = `<div class="ev-filters">
+    <select id="evDays" title="Zeitraum ab heute">${[[7, 'Nächste 7 Tage'], [28, 'Nächste 4 Wochen'], [92, 'Nächste 3 Monate']].map(([v, l]) => opt(v, l, f.days === v)).join('')}</select>
+    <select id="evCity" title="Stadt">${opt('', 'Alle Städte', !f.city)}${cities.map(([c, n]) => opt(c, `${c} (${n})`, f.city === c)).join('')}</select>
+    <select id="evAge" title="Alter des Kindes: zeigt Events, deren Altersempfehlung passt. Events ohne Altersangabe bleiben sichtbar.">${opt('', 'Alle Alter', f.age === '')}${[3, 4, 5, 6, 7, 8, 9].map(a => opt(a, `passt für ${a} J.`, f.age === String(a))).join('')}</select>
+    <button class="chip${f.free ? ' active' : ''}" data-ev="free">Kostenlos</button>
+    <button class="chip${f.onlyNew ? ' active' : ''}" data-ev="new">Nur neue (${nNew})</button>
+  </div><div class="ev-filters">${arts.map(([a, n]) => `<button class="chip${f.arts.has(a) ? ' active' : ''}" data-art="${escapeHtml(a)}">${escapeHtml(a)} (${n})</button>`).join('')}</div>`;
+  const act = [];
+  if (f.days !== 92) act.push(['days', f.days === 7 ? 'Nächste 7 Tage' : 'Nächste 4 Wochen']);
+  if (f.city) act.push(['city', 'Stadt: ' + f.city]);
+  if (f.age !== '') act.push(['age', `passt für ${f.age} J.`]);
+  if (f.free) act.push(['free', 'Kostenlos']);
+  if (f.onlyNew) act.push(['new', 'Nur neue']);
+  f.arts.forEach(a => act.push(['art:' + a, a]));
+  if (searchTerm) act.push(['search', `Suche: „${searchTerm}“`]);
+  if (act.length) h += `<div class="ev-active">${act.map(([k, l]) => `<button class="chip active" data-clear="${escapeHtml(k)}" title="Filter entfernen">${escapeHtml(l)} ✕</button>`).join('')}</div>`;
+  const srcs = (EV.data.sources || []).map(s => s.name).join(', ');
+  h += `<div class="ev-meta">Stand der letzten Suche: ${evFmtDay(EV.data.today)} · ${list.length} von ${all.length} Events
+    <span class="ev-info" title="Wöchentlich (montags) automatisch gesammelt aus: ${escapeHtml(srcs)}. Nur Events für Kinder unter 10 Jahren, bis 1 Std. Fahrzeit ab Schwabach sowie Bamberg, Bayreuth und München. Angaben ohne Gewähr – vor dem Besuch beim Veranstalter prüfen. „Neu“ = in den letzten 7 Tagen zuerst gefunden.">ⓘ</span>
+    · Kategorie-Filter oben wirken hier nicht, die Namenssuche schon.</div>`;
+  const ongoing = list.filter(e => e.ongoing), dated = list.filter(e => !e.ongoing);
+  if (!list.length) h += `<div class="ev-empty">Keine Events für diese Auswahl. Filter entfernen, um mehr zu sehen.</div>`;
+  if (ongoing.length) h += `<details class="ev-ongoing"><summary>Laufende Angebote (${ongoing.length}) – Ausstellungen, Eisbahnen und Ähnliches</summary>${ongoing.map(evRow).join('')}</details>`;
+  let week = null; const sameDay = new Map();
+  for (const e of dated) { const k = `${e.title}|${e.venue}|${e.start.slice(0, 10)}`; if (!sameDay.has(k)) sameDay.set(k, []); sameDay.get(k).push(e); }
+  for (const e of dated) {
+    const grp = sameDay.get(`${e.title}|${e.venue}|${e.start.slice(0, 10)}`);
+    if (grp[0] !== e) continue;
+    const d = evDate(e.start), mon = evAddDays(e.start, -((d.getUTCDay() + 6) % 7));
+    if (mon !== week) { week = mon; h += `<div class="ev-week">${evWeekLabel(mon)}</div>`; }
+    h += evRow(e, grp);
+  }
+  wrap.innerHTML = h;
+}
+document.getElementById('eventsPane').addEventListener('change', e => {
+  const f = EV.f;
+  if (e.target.id === 'evDays') f.days = +e.target.value;
+  if (e.target.id === 'evCity') f.city = e.target.value;
+  if (e.target.id === 'evAge') f.age = e.target.value;
+  renderEvents(); evRenderMap();
+});
+document.getElementById('eventsPane').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const f = EV.f;
+  if (b.dataset.ev === 'free') f.free = !f.free;
+  else if (b.dataset.ev === 'new') f.onlyNew = !f.onlyNew;
+  else if (b.dataset.art) { f.arts.has(b.dataset.art) ? f.arts.delete(b.dataset.art) : f.arts.add(b.dataset.art); }
+  else if (b.dataset.clear) {
+    const k = b.dataset.clear;
+    if (k === 'days') f.days = 92; else if (k === 'city') f.city = ''; else if (k === 'age') f.age = '';
+    else if (k === 'free') f.free = false; else if (k === 'new') f.onlyNew = false;
+    else if (k.startsWith('art:')) f.arts.delete(k.slice(4));
+    else if (k === 'search') { document.getElementById('search').value = ''; searchTerm = ''; render(); }
+  } else return;
+  renderEvents(); evRenderMap();
+});
+document.getElementById('search').addEventListener('input', () => { if (viewMode === 'events') renderEvents(); evRenderMap(); });
+function evRenderMap() {
+  evLayer.clearLayers();
+  if (!EV.data) return;
+  const byVenue = new Map();
+  for (const e of evUpcoming().filter(evMatches)) { const k = e.lat + ',' + e.lon; if (!byVenue.has(k)) byVenue.set(k, []); byVenue.get(k).push(e); }
+  const icon = L.divIcon({ className: '', html: '<div style="background:#2b2b28;color:#fff;width:20px;height:20px;border-radius:5px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"><span style="transform:rotate(-45deg);font-size:11px">📅</span></div>', iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11] });
+  for (const evs of byVenue.values()) {
+    const e0 = evs[0];
+    const items = evs.slice(0, 6).map(e => `<div style="margin-top:3px"><b>${e.ongoing ? 'bis ' + evFmtDay(e.until).slice(3) : evFmtDay(e.start).slice(0, -4) + (e.allDay ? '' : ' ' + e.start.slice(11, 16))}</b> ${escapeHtml(e.title)}${e.status !== 'ok' ? ' (' + escapeHtml(e.status) + ')' : ''} <a href="${escapeHtml(e.url)}" target="_blank" rel="noopener">↗</a></div>`).join('');
+    L.marker([e0.lat, e0.lon], { icon, title: `${e0.venue}: ${evs.length} Events` }).bindPopup(
+      `<div class="popup-title">📅 ${escapeHtml(e0.venue || e0.city)}</div><div style="color:var(--text-muted)">${escapeHtml(e0.city)}${e0.driveMin != null ? ' · ' + formatDuration(e0.driveMin) + ' ab Schwabach' : ''}${e0.approx ? ' · ≈ ungefährer Ort' : ''}</div>${items}${evs.length > 6 ? `<div style="margin-top:3px;color:var(--text-muted)">+ ${evs.length - 6} weitere – siehe Ansicht „Events“</div>` : ''}`
+    ).addTo(evLayer);
+  }
+}
+document.getElementById('eventsMapToggle').addEventListener('change', e => {
+  const on = e.target.checked;
+  document.getElementById('eventsMapLabel').classList.toggle('active', on);
+  if (on) evLayer.addTo(map); else map.removeLayer(evLayer);
+  try { localStorage.setItem(EV_MAP_KEY, on ? '1' : '0'); } catch (err) {}
+});
+try { if (localStorage.getItem(EV_MAP_KEY) === '1') { document.getElementById('eventsMapToggle').checked = true; document.getElementById('eventsMapLabel').classList.add('active'); evLayer.addTo(map); } } catch (err) {}
+evLoad();
+
+
+// ---------- Benachrichtigungen (Web Push, ohne Zusatzdienst) ----------
+const EV_PUSH_PUBLIC_KEY = 'BNM5Fv9_hNqfpToH8tKLzgwdTc0EXmZOn1PUeLqKmZfYY9jLpt2wPiUZ8pF8NUeBfFRl7rMW7QSRgeGRcPxdIQU';
+document.getElementById('evPushBtn').addEventListener('click', async () => {
+  const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || (ios && !standalone)) {
+    alert(ios ? 'Auf dem iPhone gehen Benachrichtigungen nur aus der App: Kinderkarte in Safari öffnen → Teilen → „Zum Home-Bildschirm“, dann die App öffnen und hier erneut tippen.'
+              : 'Dieser Browser unterstützt keine Push-Nachrichten. Bitte Chrome, Edge, Firefox oder Safari verwenden.');
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { alert('Benachrichtigungen wurden nicht erlaubt. Du kannst das in den Browser- bzw. iPhone-Einstellungen ändern.'); return; }
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(EV_PUSH_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const code = JSON.stringify(sub);
+    try { await navigator.clipboard.writeText(code); } catch (e) {}
+    prompt('Fast fertig: Schick diesen Geräte-Code einmal an Claude (er ist schon kopiert). Danach bekommt dieses Gerät montags eine Nachricht, wenn es neue Events gibt.', code);
+  } catch (e) {
+    alert('Benachrichtigungen konnten nicht eingerichtet werden: ' + (e && e.message ? e.message : e));
+  }
+});
 const VIEW_KEY = 'kidsmap_view_v1';
 function setView(v) {
   viewMode = v;
   tableMode = v === 'table';
   document.body.classList.toggle('table-mode', tableMode);
   document.body.classList.toggle('list-only', v === 'list');
+  document.body.classList.toggle('events-mode', v === 'events');
+  if (v === 'events') renderEvents();
   document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
   render();
@@ -1274,7 +1504,8 @@ function setView(v) {
 document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 
 render();
-try { const sv = localStorage.getItem(VIEW_KEY); if (sv === 'list' || sv === 'table') setView(sv); } catch (e) {}
+try { const sv = localStorage.getItem(VIEW_KEY); if (sv === 'list' || sv === 'table' || sv === 'events') setView(sv); } catch (e) {}
+if (new URLSearchParams(location.search).get('ansicht') === 'events') setView('events');
 
 // ---------- Lock screen (deterrent only, not real security) ----------
 const LOCK_B64 = 'MTIzNDU2Nzg=';
