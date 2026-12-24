@@ -45,12 +45,20 @@ Datei `tools/events/cache/<id>.json`:
 | pfuetze | Theater Pfütze Nürnberg | https://www.theater-pfuetze.de/programm/spielplan | Seite lesen |
 | marionetten | Schwabacher Marionettenbühne | https://schwabacher-marionetten.de/spielplan/ | Seite lesen; Alter auf den Stückseiten; Preis 7 € (Seite Preise) |
 | muenchen | muenchen.de Familie/Kinder | https://www.muenchen.de/veranstaltungen/event/familie-kinder | Seite lesen (enthält Circus Krone) |
-| in-muenchen | in-muenchen.de Kinderprogramm | https://www.in-muenchen.de/themes/kinderprogramm | Seite lesen, Seiten 1–4 |
+| in-muenchen | in-muenchen.de Kinderprogramm | https://www.in-muenchen.de/themes/tipps-fur-kids | Skript `node tools/events/fetch-in-muenchen.mjs` (ca. 8 Min., 5 s Pause je Seite). Liest je Reihe **alle** Termine von der Detailseite |
 | mtfk | Münchner Theater für Kinder | https://www.mtfk.de/spielplan | Seite lesen |
 
 Ergänzungen (Quelle B, wenn Zeit bleibt): Staatstheater Nürnberg, Schauspiel Erlangen, Theater Ansbach, ETA Hoffmann Theater Bamberg, Brandenburger Kulturstadl und Studiobühne Bayreuth, Gärtnerplatztheater Familienvorstellungen, Münchner Marionettentheater, Kindertheaterreihe Nürnberg.
 
+Gibt es für eine Quelle ein Skript, dann das Skript benutzen und die Datei nicht von Hand schreiben. Meldet es `vollständig: false`, bleibt automatisch der letzte Stand dieser Quelle erhalten.
+
 **Gesperrt, nicht verwenden:** Stadttheater Fürth (sperrt ClaudeBot), Eventim, Reservix, rausgegangen, meinestadt.de, mamilade.
+
+## Doppelte, „Neu“ und Region (macht build-events.mjs)
+
+- **Doppelte:** gleicher Titel, gleicher Ort und gleicher Beginn. Alterszusätze wie „(6+)“ zählen nicht. Der Ort gilt auch bei anderer Schreibweise als gleich („Theater Mummpitz im Kachelbau“). Verschiedene Häuser bleiben getrennt, auch bei gleichem Titel und gleicher Uhrzeit. Titelvarianten („Conni – Musical“ / „Conni – Das Musical“) werden nur zwischen verschiedenen Quellen zusammengefasst.
+- **„Neu“** gilt je Stück und Ort, nicht je Termin. Die Liste `pieces` in `events.json` merkt sich jedes bekannte Stück gut 400 Tage über den letzten Termin hinaus. Sie darf nicht gelöscht werden, sonst gilt alles wieder als neu.
+- **Münchner Umland:** Quellen mit `venue.area: "München"` zählen bis 50 km um München zur Stadt München. Die Adresse zeigt den echten Ort.
 
 ## Danach
 

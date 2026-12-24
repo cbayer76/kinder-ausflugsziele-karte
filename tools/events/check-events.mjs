@@ -2,7 +2,8 @@
 // usage: node check-events.mjs [pfad/zu/events.json]
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { eventKey, isCourseOrAdult, ageFits, artOf, priceInfo, isOngoing, inRegion, inWindow, isNew } from './lib.mjs';
+import { eventKey, isCourseOrAdult, ageFits, artOf, priceInfo, isOngoing, inRegion, regionCity, inWindow, isNew, coreTitle, sameVenue, sameTitle, mergeDuplicates, findPiece, rememberPiece, prunePieces } from './lib.mjs';
+import { parseList, parseDetail, parseWhen, ageFrom, isCourse, toEvent } from './fetch-in-muenchen.mjs';
 
 let fails = 0; const t = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '–', e.message); } };
 
@@ -30,7 +31,71 @@ t('Art wird erkannt', () => {
 t('Preis: kostenlos erkannt, leer bleibt unbekannt', () => { assert.deepEqual(priceInfo('Eintritt frei'), { price: 'kostenlos', free: true }); assert.deepEqual(priceInfo(''), { price: null, free: null }); assert.equal(priceInfo('ab 9 €').free, false); });
 t('Dauerangebot: ganztägig oder ≥ 5 Std.', () => { assert.equal(isOngoing({ allDay: true, start: '2027-01-10 00:00:00' }), true); assert.equal(isOngoing({ start: '2027-01-10 15:00:00', end: '2027-01-10 16:00:00' }), false); });
 t('Region: ≤ 60 Min oder Bamberg/Bayreuth/München', () => { assert.equal(inRegion('Ansbach', 45), true); assert.equal(inRegion('Hof', 95), false); assert.equal(inRegion('München', 104), true); assert.equal(inRegion('Bayreuth', 70), true); });
+t('Region: Münchner Umland zählt zu München, Nürnberg und Fernes nicht', () => {
+  const planegg = { lat: 48.105, lon: 11.425, driveMin: 105 };
+  assert.equal(regionCity({ city: 'Planegg', area: 'München' }, planegg), 'München'); assert.equal(regionCity({ city: 'Planegg' }, planegg), 'Planegg');
+  assert.equal(regionCity({ city: 'Nürnberg', area: 'München' }, { lat: 49.44, lon: 11.1, driveMin: 25 }), 'Nürnberg'); assert.equal(regionCity({ city: 'Füssen', area: 'München' }, { lat: 47.57, lon: 10.70, driveMin: 160 }), 'Füssen');
+});
 t('Neu: nur innerhalb 7 Tagen, nie beim ersten Lauf', () => { assert.equal(isNew('2027-01-04', '2027-01-06', false), true); assert.equal(isNew('2026-12-21', '2027-01-06', false), false); assert.equal(isNew('2027-01-04', '2027-01-06', true), false); });
+
+// --- Doppelte: Titel und Ort ---
+const N = 'Nürnberg', M = 'München';
+t('Titel: Alterszusätze zählen nicht, echte Unterschiede schon', () => {
+  for (const x of ['Ox und Esel (6+)', 'Ox und Esel (o.A.)', 'Ox und Esel (ab 6 Jahren)', 'Ox und Esel (6-9 Jahre)', 'Ox und Esel – ab 6 J.', 'OX UND ESEL']) assert.equal(coreTitle(x), 'ox und esel', x);
+  assert.notEqual(coreTitle('Die 7 Zwerge'), coreTitle('Die Zwerge')); assert.equal(coreTitle('(6+)'), '6');
+});
+t('Ort: andere Schreibweise = gleicher Ort', () => {
+  for (const [a, b, c] of [['Theater Mummpitz', 'Theater Mummpitz im Kachelbau', N], ['Gasteig HP8', 'Gasteig HP8: Gasteig HP8 - Saal X', M], ['Apollotempel Cramer-Klett-Park', 'Nürnberger Marionettentheater Apollotempel', N], ['TamS', 'Lach- und Schießgesellschaft im TamS', M]])
+    assert.equal(sameVenue({ name: a, city: c }, { name: b, city: c }), true, `${a} / ${b}`);
+});
+t('Ort: verschiedene Häuser bleiben verschieden', () => {
+  for (const [a, b, c] of [['Marionettentheater Bille', 'Münchner Marionettentheater', M], ['Kinder- und Jugendhaus Suspect', 'Kulturwerkstatt auf AEG', N], ['Stadtbibliothek Langwasser', 'Stadtbibliothek Zentrum', N], ['Alte Kongresshalle', 'Werk 7 Theater im Werksviertel', M]])
+    assert.equal(sameVenue({ name: a, city: c }, { name: b, city: c }), false, `${a} / ${b}`);
+  assert.equal(sameVenue({ name: 'Stadtbibliothek', city: N }, { name: 'Stadtbibliothek', city: 'Fürth' }), false);
+  assert.equal(sameVenue({ name: 'Saal Aurora', city: N, lat: 49.45, lon: 11.07 }, { name: 'Aurora Haus', city: N, lat: 49.40, lon: 11.07 }), false);
+});
+t('Titelvarianten verschiedener Quellen', () => {
+  assert.equal(sameTitle('Conni - Das Musical', 'Conni – Musical'), true); assert.equal(sameTitle('Alles erlaubt?', 'Alles Erlaubt? – oder immer brav sein, das schafft keiner'), true);
+  assert.equal(sameTitle('Die Weihnachtsgeschichte', 'Hänsel und Gretel'), false);
+});
+const E = (source, title, venue, city, start = '2027-01-30 15:00:00', x = {}) => ({ source, title, venue: { name: venue, city }, start, ...x });
+const merge = l => mergeDuplicates(l, e => ({ name: e.venue.name, city: e.venue.city }), e => e.age ? 1 : 0);
+t('Zusammenfassen: Doppelte weg, gleiche Stücke an zwei Orten bleiben', () => {
+  const r = merge([E('a', 'Ox und Esel', 'Theater Mummpitz im Kachelbau', N), E('b', 'Ox und Esel (6+)', 'Theater Mummpitz', N, undefined, { age: { min: 6 } }), E('a', 'Schneewittchen', 'Marionettentheater Bille', M), E('b', 'Schneewittchen', 'Münchner Marionettentheater', M)]);
+  assert.equal(r.merged, 1); assert.equal(r.events.length, 3); assert.equal(r.events[0].source, 'b'); assert.deepEqual(r.events[0].alsoIn, ['a']);
+});
+t('Zusammenfassen: andere Uhrzeit bleibt, Titelvarianten nur über Quellen hinweg', () => {
+  assert.equal(merge([E('a', 'X Stück', 'TamS', M), E('a', 'X Stück', 'TamS', M, '2027-01-30 17:00:00')]).events.length, 2);
+  assert.equal(merge([E('a', 'Vorlesezeit', 'TamS', M), E('a', 'Vorlesezeit auf Türkisch', 'TamS', M)]).events.length, 2);
+  assert.equal(merge([E('a', 'Vorlesezeit', 'TamS', M), E('b', 'Vorlesezeit im TamS', 'TamS', M)]).events.length, 1);
+});
+// --- „Neu“ je Stück ---
+t('Neu: weiterer Termin eines bekannten Stücks ist nicht neu, anderer Ort schon', () => {
+  const p = {}; rememberPiece(p, 'Peter Pan', { name: 'Theater Mummpitz', city: N }, { firstSeen: '2026-12-21', baseline: true, seen: '2026-12-21' });
+  assert.equal(findPiece(p, 'Peter Pan (6+)', { name: 'Theater Mummpitz im Kachelbau', city: N }).f, '2026-12-21');
+  assert.equal(findPiece(p, 'Peter Pan', { name: 'Tafelhalle', city: N }), null); assert.equal(findPiece(p, 'Pinocchio', { name: 'Theater Mummpitz', city: N }), null);
+  rememberPiece(p, 'Peter Pan', { name: 'Theater Mummpitz', city: N }, { firstSeen: '2027-01-04', baseline: false, seen: '2027-01-04' });
+  assert.deepEqual(p['peter pan'], [{ v: 'Theater Mummpitz', c: N, f: '2026-12-21', l: '2027-01-04', b: 1 }]);
+});
+t('Neu: nach über 400 Tagen Pause wieder neu', () => { const p = { x: [{ v: 'a', c: 'b', f: '2025-01-01', l: '2025-06-01' }], y: [{ v: 'a', c: 'b', f: '2025-01-01', l: '2026-12-01' }] }; assert.deepEqual(Object.keys(prunePieces(p, '2026-12-24')), ['y']); });
+// --- in-muenchen lesen ---
+t('in-muenchen: Datum der Karte, auch ohne Jahr und über den Jahreswechsel', () => {
+  assert.deepEqual(parseWhen('So, 24.1.2027 15:00–16:30 Uhr', '2026-12-24'), { start: '2027-01-24 15:00:00', end: '2027-01-24 16:30:00', allDay: false });
+  assert.equal(parseWhen('Do, 24.12. 10:00 Uhr', '2026-12-24').start, '2026-12-24 10:00:00'); assert.equal(parseWhen('Do, 7.1. 10:00 Uhr', '2026-12-28').start, '2027-01-07 10:00:00'); assert.equal(parseWhen('', '2026-12-24'), null);
+});
+t('in-muenchen: Alter aus Ziffern und Wörtern, sonst unbekannt', () => { assert.equal(ageFrom('für Kinder ab fünf Jahren').min, 5); assert.deepEqual(ageFrom('Kinder zwischen 7 und 13 Jahren'), { min: 7, max: 13, text: '7–13 J.' }); assert.equal(ageFrom('Tageskasse ab 30 Minuten vor Beginn'), null); });
+t('in-muenchen: Karte und alle Termine der Detailseite', () => {
+  const card = '<div class="teaser-item cover"><a href="https://www.in-muenchen.de/events/werbung.html" class="title">Werbung</a></div><div class="teaser-item medium"><span class="event-genre__tag">Figurentheater</span><a href="https://www.in-muenchen.de/events/peppa.html" class="title" target="_blank">Peppa &amp; Co</a><b class="date__when">So, 27.12. 11:00 Uhr</b><a class="location__link" href="https://www.in-muenchen.de/locations/zelt.html" target="_blank">Zelt</a><div class="price">12 €</div><span>3 Termine</span></div>';
+  const [c, ...rest] = parseList(card, '2026-12-24'); assert.equal(rest.length, 0); assert.equal(c.title, 'Peppa & Co'); assert.equal(c.count, 3); assert.equal(c.venue.name, 'Zelt');
+  const ld = (d, x = {}) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'ChildrensEvent', startDate: d, location: { name: 'Zelt', address: { streetAddress: 'Weg 1', postalCode: '81243', addressLocality: M } }, ...x })}</script>`;
+  const d = parseDetail(ld('2026-12-27T11:00:00+01:00') + ld('2026-12-28T16:30:00+01:00', { offers: { availability: 'SoldOut' } }) + ld('2027-01-02T11:00:00+01:00', { eventStatus: 'https://schema.org/EventCancelled' }) + '<script type="application/ld+json">{kaputt</script>');
+  assert.deepEqual(d.dates.map(x => [x.start, x.soldOut, x.cancelled]), [['2026-12-27 11:00:00', false, false], ['2026-12-28 16:30:00', true, false], ['2027-01-02 11:00:00', false, true]]);
+  const e = toEvent(c, d.dates[1]); assert.equal(e.venue.address, 'Weg 1'); assert.deepEqual(e.categories, ['Theater']); assert.equal(e.cost, '12 €');
+});
+t('in-muenchen: Kursreihen heraus, einzelne Workshops und Theaterreihen bleiben', () => {
+  assert.equal(isCourse({ title: 'Kreativer Kindertanz', genre: 'Kindertanz', count: 24 }), true); assert.equal(isCourse({ title: 'Selbstbehauptungskurs', genre: 'Workshop', count: 5 }), true); assert.equal(isCourse({ title: 'Babykonzert', genre: 'Kinderkonzert', count: 1 }), true);
+  assert.equal(isCourse({ title: 'Manga-Workshop', genre: 'Zeichenworkshop', count: 1 }), false); assert.equal(isCourse({ title: 'Das Sams', genre: 'Tanztheater', count: 30 }), false);
+});
 
 // --- events.json prüfen ---
 const file = process.argv[2] || new URL('../../events.json', import.meta.url);
@@ -45,6 +110,16 @@ if (fs.existsSync(file)) {
       assert.ok(/^https?:\/\//.test(e.url || ''), 'Link fehlt bei ' + e.title);
       assert.ok(e.lat > 40 && e.lat < 55 && e.lon > 5 && e.lon < 16, 'Koordinaten falsch bei ' + e.title);
     }
+  });
+  t('events.json: keine Doppelten (gleicher Titel, Ort und Beginn)', () => {
+    const by = new Map(); for (const e of d.events) { const k = `${coreTitle(e.title)}|${e.start}`; (by.get(k) || by.set(k, []).get(k)).push(e); }
+    const pl = e => ({ name: e.venue, city: e.city, lat: e.lat, lon: e.lon, approx: e.approx }), bad = [];
+    for (const l of by.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (sameVenue(pl(l[i]), pl(l[j]))) bad.push(`${l[i].title} (${l[i].venue} / ${l[j].venue})`);
+    assert.equal(bad.length, 0, bad.slice(0, 3).join(', '));
+  });
+  if (d.pieces) t('events.json: „Neu“ gilt je Stück – kein Stück ist an einem Ort zugleich neu und bekannt', () => {
+    const by = new Map(), bad = []; for (const e of d.events) { const k = `${coreTitle(e.title)}|${e.venue}|${e.city}`, v = `${e.firstSeen}|${e.baseline}`; if (by.has(k) && by.get(k) !== v) bad.push(e.title); by.set(k, v); }
+    assert.equal(bad.length, 0, bad.slice(0, 3).join(', '));
   });
   t('events.json: nach Datum sortiert', () => { for (let i = 1; i < d.events.length; i++) assert.ok(d.events[i - 1].start <= d.events[i].start, d.events[i].title); });
   t('events.json: alle in der Region', () => { const bad = d.events.filter(e => !e.stale && !inRegion(e.city, e.driveMin)); assert.equal(bad.length, 0, bad.slice(0, 3).map(e => e.title + ' (' + e.city + ')').join(', ')); });
