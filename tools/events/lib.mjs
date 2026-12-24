@@ -38,7 +38,7 @@ export function ageFits(age) {
 // Art für Filter und Anzeige
 export function artOf(e) {
   const c = e.categories || []; const t = norm([e.title, ...(e.tags || [])].join(' '));
-  if (/zirkus|circus|zauber|magic/.test(t)) return 'Zirkus & Zauber';
+  if (/zirkus|circus|zauber|magic|flic ?flac/.test(t)) return 'Zirkus & Zauber';
   if (/musical/.test(t)) return 'Musical';
   if (/figuren|marionett|puppen|kasperl/.test(t)) return 'Figurentheater';
   if (c.includes('Theater')) return 'Theater';

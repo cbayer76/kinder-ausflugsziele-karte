@@ -26,6 +26,7 @@ t('Kurse und Elternangebote fallen heraus', () => {
 t('Art wird erkannt', () => {
   assert.equal(artOf({ title: 'Der Froschkönig', categories: ['Theater'], tags: ['Figurentheater'] }), 'Figurentheater');
   assert.equal(artOf({ title: 'Circus Krone Winterprogramm', categories: [] }), 'Zirkus & Zauber');
+  assert.equal(artOf({ title: 'Flic Flac Nürnberg - Die 13. X-MAS-Show', categories: [] }), 'Zirkus & Zauber');  // Zirkus ohne „Zirkus“ im Namen
   assert.equal(artOf({ title: 'Vorlesespaß', categories: ['Literatur'] }), 'Lesung');
 });
 t('Preis: kostenlos erkannt, leer bleibt unbekannt', () => { assert.deepEqual(priceInfo('Eintritt frei'), { price: 'kostenlos', free: true }); assert.deepEqual(priceInfo(''), { price: null, free: null }); assert.equal(priceInfo('ab 9 €').free, false); });
