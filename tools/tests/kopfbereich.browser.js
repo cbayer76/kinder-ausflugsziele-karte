@@ -9,7 +9,7 @@ const count = () => +$('#visibleCount').textContent.split('/')[0];
 const pins = () => markers.filter(m => m && map.hasLayer(m)).length;
 const type = t => { $('#dhQuery').value = t; $('#dhQuery').dispatchEvent(new Event('input')); };
 const tile = g => $(`.dh-tile[data-cat="${g}"]`);
-const on = () => [...document.querySelectorAll('.dh-tile.on')].map(b => b.dataset.cat).join();
+const on = () => [...document.querySelectorAll('#dhTiles .dh-tile.on')].map(b => b.dataset.cat).join();
 const chips = () => [...document.querySelectorAll('#dhChips button')].map(b => b.dataset.off).join();
 const total = DATA.filter(p => !deletedNames.has(p.name)).length, by = f => DATA.filter(p => !deletedNames.has(p.name) && f(p)).length;
 
@@ -18,8 +18,8 @@ const sw = $('#dhSwitch .map-switch'), swA = sw.querySelector('a').getBoundingCl
 ok('Umschalter: Kinder aktiv, Link zur anderen Karte', sw.querySelector('.on').textContent.trim() === 'Kinder' && sw.querySelector('a').href === 'https://cbayer76.github.io/erwachsenen-ausflugsziele-karte/' && sw.querySelector('a').textContent.trim() === 'Erwachsene');
 ok('Umschalter: Erwachsene links, Kinder rechts, groß genug', swA.height >= 38 && swOn.height >= 38 && swA.left < swOn.left, [swA.left, swOn.left, swA.height]);
 ok('Umschalter ganz links und nichts überlappt', sw.getBoundingClientRect().left < 20 && [...document.querySelectorAll('.dh-row > *')].filter(e => e.id !== 'dhBrand').every((e, i, l) => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && l.slice(i + 1).every(f => { const s = f.getBoundingClientRect(); return r.right <= s.left + 1 || s.right <= r.left + 1 || r.bottom <= s.top + 1 || s.bottom <= r.top + 1; }); }));
-ok('10 Symbole', document.querySelectorAll('.dh-tile').length === 10);
-ok('jedes Symbol gezeichnet', [...document.querySelectorAll('.dh-tile svg')].every(s => s.children.length));
+ok('10 Symbole', document.querySelectorAll('#dhTiles .dh-tile').length === 10);
+ok('jedes Symbol gezeichnet', [...document.querySelectorAll('#dhTiles .dh-tile svg')].every(s => s.children.length));
 for (const g of Object.keys(GROUPS)) { tile(g).click(); ok('nur ' + g, count() === by(p => p.group === g) && on() === g, [count(), on()]); tile(g).click(); ok('zweiter Klick hebt auf: ' + g, count() === total && on() === 'alle'); }
 tile('Hotel').click(); tile('Camping').click();
 ok('zwei Kategorien', count() === by(p => p.group === 'Hotel' || p.group === 'Camping') && on() === 'Hotel,Camping', on());

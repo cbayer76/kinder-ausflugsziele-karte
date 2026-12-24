@@ -399,6 +399,29 @@
     #dhStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 8px; font-size: 12.5px; color: var(--text-muted); border-top: 1px solid var(--border); }
     #dhStatus:not(:has(button)):not(:has(span:not(:empty))) { display: none; }
     body.events-mode #dhStatus { display: none; }
+    #dhEv { display: none; margin-top: 6px; }
+    body.events-mode #dhEv { display: block; }
+    .dh-ev-tiles { display: flex; border-bottom: 1px solid var(--border); }
+    .dh-ev-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; }
+    .dh-ev-bar .ev-ctl { position: relative; display: inline-flex; color: var(--text-muted); }
+    .dh-ev-bar .ev-ctl > svg { position: absolute; top: 8px; width: 16px; height: 16px; pointer-events: none; z-index: 1; }
+    .dh-ev-bar .ev-ctl > svg:first-child { left: 10px; }
+    .dh-ev-bar .ev-ctl > svg:last-child { right: 8px; }
+    .dh-ev-bar :is(select, .ev-multi summary) { appearance: none; -webkit-appearance: none; height: 32px; box-sizing: border-box; margin: 0; padding: 0 30px 0 33px; border: 1px solid #c9c9c4; border-radius: 9px; background: #fff; color: var(--text); font: inherit; font-size: 13px; line-height: 30px; cursor: pointer; }
+    .dh-ev-bar .ev-multi { font-size: 13px; }
+    .dh-ev-bar .ev-multi summary::after, .dh-ev-bar .ev-multi[open] summary::after { content: none; }
+    .dh-ev-bar .ev-multi-list { font-size: 13px; max-height: min(420px, calc(100vh - 210px)); }
+    .dh-ev-bar :is(select, .ev-multi summary):hover { background: var(--chip-bg); }
+    .dh-ev-bar .ev-ctl.on :is(select, summary) { border-color: var(--accent); background: #e3f1e6; font-weight: 600; }
+    .dh-ev-bar .ev-ctl.on { color: var(--accent-hover); }
+    .dh-ev-bar select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dh-ev-bar .chip { height: 32px; border-radius: 9px; border-color: #c9c9c4; background: #fff; font-size: 13px; padding: 0 12px; }
+    .dh-ev-bar .chip:not(.reset):hover { background: var(--chip-bg); }
+    .dh-ev-bar .chip.active, .dh-ev-bar .chip.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .dh-ev-count { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    .dh-ev-bar .chip.reset { margin: 0; padding: 0 0 0 4px; border: none; background: none; font-size: 11.5px; color: var(--accent-hover); }
+    #dhEv .ev-active { margin: 8px 0 0; }
+    #dhEv .ev-active .chip { font-size: 12px; }
     #dhStatus .real-ai-feedback { flex: 0 1 auto; min-height: 0; font-size: 12.5px; }
     #dhChips { display: contents; }
     #dhStatus .chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -414,6 +437,8 @@
   @media not all and (max-width: 600px) { @media (max-width: 760px) {
     .dh-row { flex-wrap: wrap; }
     .dh-search { order: 5; flex-basis: 100%; max-width: none; }
+    .dh-ev-tiles { flex-wrap: wrap; }
+    .dh-ev-tiles .dh-tile { flex-basis: 16%; }
   } }
 
   #lockScreen {
@@ -468,6 +493,7 @@
           </div></details>
       </div>
       <div class="dh-cats"><div id="dhTiles" role="group" aria-label="Kategorien"></div><div class="dh-count" id="dhCount"></div></div>
+      <div id="dhEv" role="group" aria-label="Event-Filter"></div>
       <div id="dhStatus" aria-live="polite"><span id="dhChips"></span><span id="dhNote"></span></div>
     </div>
     <div class="old-head">
@@ -1402,7 +1428,24 @@ document.getElementById('tablePane').addEventListener('click', e => {
   renderTable();
 });
 // ---------- Event-Anzeiger: kommende Events aus events.json (wöchentlich aktualisiert, getrennt von den Orten) ----------
-const EV = { data: null, error: null, f: { days: 92, cities: new Set(), radius: 0, arts: new Set(), age: '', free: false, onlyNew: false } };
+// Arten in fester Reihenfolge: Kurzname, Farbe, Symbol (Lucide, Figurentheater: Tabler). Unbekannte Arten hängen sich hinten an.
+const EV_ART = {
+  "Theater": ["Theater", "#c92a2a", "<path d=\"M10 11h.01\"/><path d=\"M14 6h.01\"/><path d=\"M18 6h.01\"/><path d=\"M6.5 13.1h.01\"/><path d=\"M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3\"/><path d=\"M17.4 9.9c-.8.8-2 .8-2.8 0\"/><path d=\"M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7\"/><path d=\"M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4\"/>"],
+  "Mitmachen & Sonstiges": ["Mitmachen", "#e8590c", "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>"],
+  "Museum & Führung": ["Museum", "#7048e8", "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>"],
+  "Zirkus & Zauber": ["Zirkus", "#d6336c", "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/><path d=\"m14 7 3 3\"/><path d=\"M5 6v4\"/><path d=\"M19 14v4\"/><path d=\"M10 2v2\"/><path d=\"M7 8H3\"/><path d=\"M21 16h-4\"/><path d=\"M11 3H9\"/>"],
+  "Figurentheater": ["Figuren", "#9c36b5", "<path d=\"M3.5 17.5c5.667 4.667 11.333 4.667 17 0\"/><path d=\"M19 18.5l-2 -8.5l1 -2l2 1l1.5 -1.5l-2.5 -4.5c-5.052 .218 -5.99 3.133 -7 6h-6a3 3 0 0 0 -3 3\"/><path d=\"M5 18.5l2 -9.5\"/><path d=\"M8 20l2 -5h4l2 5\"/>"],
+  "Fest & Markt": ["Feste", "#2f9e44", "<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/><path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/><path d=\"M15 2h.01\"/><path d=\"M21 16h.01\"/><path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/><path d=\"M22 7h.01\"/><path d=\"M3.828 15.828 8.13 20.13\"/><path d=\"m5.46 11.462 7.001 7\"/><path d=\"M6 3h.01\"/><path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>"],
+  "Kino": ["Kino", "#1971c2", "<path d=\"m12.296 3.464 3.02 3.956\"/><path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><path d=\"m6.18 5.276 3.1 3.899\"/>"],
+  "Konzert": ["Konzert", "#0c8599", "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>"],
+  "Sport": ["Sport", "#f59f00", "<path d=\"M11 7a16 16 20 0 1 10.98 4.362\"/><path d=\"M12 12a13 13 0 0 1-8.66 5\"/><path d=\"M16.83 13.634a16 16 0 0 1-9.267 7.328\"/><path d=\"M20.66 17A13 13 0 0 0 12 12a13 13 0 0 1 0-10\"/><path d=\"M8.17 15.366a16 16 0 0 1-1.713-11.69\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>"],
+  "Lesung": ["Lesung", "#6b6b66", "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>"],
+  "Musical": ["Musical", "#364fc7", "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/><path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/><circle cx=\"16\" cy=\"7\" r=\"5\"/>"]
+};
+const EV_CTL = { days: "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/>", city: "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", radius: "<line x1=\"2\" x2=\"5\" y1=\"12\" y2=\"12\"/><line x1=\"19\" x2=\"22\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"5\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/><circle cx=\"12\" cy=\"12\" r=\"7\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", age: "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>", down: "<path d=\"m6 9 6 6 6-6\"/>" };
+const evSvg = (p, color) => `<svg viewBox="0 0 24 24" aria-hidden="true"${color ? ` style="color:${color}"` : ''}>${p}</svg>`;
+const evDefaults = () => ({ days: 92, cities: new Set(), radius: 0, arts: new Set(), age: '', free: false, onlyNew: false });
+const EV = { data: null, error: null, f: evDefaults() };
 const EV_NEW_DAYS = 7;
 const EV_MAP_KEY = 'kidsmap_events_map_v1';
 const EV_WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -1426,13 +1469,17 @@ function evLoad() {
   fetch('events.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(); return r.text(); }).then(done)
     .catch(() => fail('Events konnten nicht geladen werden. Bitte später erneut versuchen.'));
 }
+function evWeekend(t = evToday()) {  // Samstag und Sonntag dieser Woche, am Sonntag das laufende Wochenende
+  const wd = evDate(t).getUTCDay(), sat = evAddDays(t, wd === 0 ? -1 : 6 - wd);
+  return [sat, evAddDays(sat, 1)];
+}
 function evUpcoming() {
   const now = evNow(), today = now.slice(0, 10);
   return EV.data.events.filter(e => e.ongoing ? e.until >= today : (e.start >= now || (e.end && e.end >= now)));
 }
 function evMatches(e) {
-  const f = EV.f, last = evAddDays(evToday(), f.days);
-  if (e.start.slice(0, 10) > last) return false;
+  const f = EV.f, [from, last] = f.days === 'we' ? evWeekend() : ['', evAddDays(evToday(), f.days)];
+  if (e.start.slice(0, 10) > last || (e.until || e.end || e.start).slice(0, 10) < from) return false;
   if (f.cities.size && !f.cities.has(e.city)) return false;
   if (f.radius && !(e.distanceKm != null && e.distanceKm <= f.radius)) return false;  // Luftlinie ab Schwabach
   if (f.arts.size && !f.arts.has(e.art)) return false;
@@ -1483,7 +1530,8 @@ function evWeekLabel(mon) {
 }
 function renderEvents() {
   const wrap = document.getElementById('evWrap');
-  if (!EV.data) { wrap.innerHTML = `<div class="ev-empty">${EV.error ? '⚠ ' + escapeHtml(EV.error) : 'Events werden geladen …'}</div>`; return; }
+  const head = document.getElementById('dhEv'), desk = !MOBILE_MQ.matches;  // Desktop: Filter im Kopfbereich, mobil über der Liste
+  if (!EV.data) { head.innerHTML = ''; wrap.innerHTML = `<div class="ev-empty">${EV.error ? '⚠ ' + escapeHtml(EV.error) : 'Events werden geladen …'}</div>`; return; }
   const f = EV.f, all = evUpcoming(), list = all.filter(evMatches);
   const count = (arr, k) => arr.reduce((m, e) => (m[e[k]] = (m[e[k]] || 0) + 1, m), {});
   const cities = Object.entries(count(all, 'city')).filter(([c]) => c).sort((a, b) => (b[0] === 'Schwabach') - (a[0] === 'Schwabach') || b[1] - a[1]);
@@ -1492,29 +1540,42 @@ function renderEvents() {
   f.cities.forEach(c => { if (!cities.some(([x]) => x === c)) cities.push([c, 0]); });  // gewählte Stadt bleibt abwählbar
   const box = document.getElementById('evCities'), cityOpen = !!(box && box.open);
   const cityScroll = cityOpen ? box.querySelector('.ev-multi-list').scrollTop : 0;
-  const act0 = document.activeElement, focus = !act0 || !wrap.contains(act0) ? null : act0.dataset.city ? ['city', act0.dataset.city] : act0.id ? ['id', act0.id] : null;
+  const act0 = document.activeElement, inside = act0 && (wrap.contains(act0) || head.contains(act0));
+  const fKey = !inside ? null : ['city', 'art', 'ev'].find(k => k in act0.dataset), focus = !inside ? null : fKey ? [fKey, act0.dataset[fKey]] : act0.id ? ['id', act0.id] : act0.closest('#evCities') ? ['id', 'evCities'] : null;
   const opt = (v, l, sel) => `<option value="${escapeHtml(v)}"${sel ? ' selected' : ''}>${escapeHtml(l)}</option>`;
-  let h = `<div class="ev-filters">
-    <select id="evDays" title="Zeitraum ab heute">${[[7, 'Nächste 7 Tage'], [28, 'Nächste 4 Wochen'], [92, 'Nächste 3 Monate']].map(([v, l]) => opt(v, l, f.days === v)).join('')}</select>
-    <details class="ev-multi" id="evCities"${cityOpen ? ' open' : ''}><summary title="Mehrere Städte wählbar">${!f.cities.size ? 'Alle Städte' : f.cities.size === 1 ? escapeHtml([...f.cities][0]) : f.cities.size + ' Städte'}</summary>
-      <div class="ev-multi-list" role="group" aria-label="Städte">${cities.map(([c, n]) => `<label><input type="checkbox" data-city="${escapeHtml(c)}"${f.cities.has(c) ? ' checked' : ''}>${escapeHtml(c)} (${n})</label>`).join('')}</div></details>
-    <select id="evRadius" title="Umkreis in Kilometern Luftlinie ab Schwabach. Zusammen mit der Städteauswahl gilt beides: gewählte Stadt und im Umkreis.">${[[0, 'Ganze Region'], [15, 'Umkreis: 15 km'], [30, 'Umkreis: 30 km'], [50, 'Umkreis: 50 km']].map(([v, l]) => opt(v, l, f.radius === v)).join('')}</select>
-    <select id="evAge" title="Alter des Kindes: zeigt Events, deren Altersempfehlung passt. Events ohne Altersangabe bleiben sichtbar.">${opt('', 'Alle Alter', f.age === '')}${[3, 4, 5, 6, 7, 8, 9].map(a => opt(a, `passt für ${a} J.`, f.age === String(a))).join('')}</select>
+  const ctl = (k, on, inner) => desk ? `<span class="ev-ctl${on ? ' on' : ''}">${evSvg(EV_CTL[k])}${inner}${evSvg(EV_CTL.down)}</span>` : inner;
+  const dayOpts = [...(desk || f.days === 'we' ? [['we', 'Dieses Wochenende']] : []), [7, 'Nächste 7 Tage'], [28, 'Nächste 4 Wochen'], [92, 'Nächste 3 Monate']];
+  const bar = `${ctl('days', f.days !== 92, `<select id="evDays" title="Zeitraum ab heute${desk ? '. Wochenende: Samstag und Sonntag dieser Woche.' : ''}">${dayOpts.map(([v, l]) => opt(v, l, f.days === v)).join('')}</select>`)}
+    ${ctl('city', f.cities.size, `<details class="ev-multi" id="evCities"${cityOpen ? ' open' : ''}><summary title="Mehrere Städte wählbar">${!f.cities.size ? 'Alle Städte' : f.cities.size === 1 ? escapeHtml([...f.cities][0]) : f.cities.size + ' Städte'}</summary>
+      <div class="ev-multi-list" role="group" aria-label="Städte">${cities.map(([c, n]) => `<label><input type="checkbox" data-city="${escapeHtml(c)}"${f.cities.has(c) ? ' checked' : ''}>${escapeHtml(c)} (${n})</label>`).join('')}</div></details>`)}
+    ${ctl('radius', f.radius, `<select id="evRadius" title="Umkreis in Kilometern Luftlinie ab Schwabach. Zusammen mit der Städteauswahl gilt beides: gewählte Stadt und im Umkreis.">${[[0, 'Ganze Region'], [15, 'Umkreis: 15 km'], [30, 'Umkreis: 30 km'], [50, 'Umkreis: 50 km']].map(([v, l]) => opt(v, l, f.radius === v)).join('')}</select>`)}
+    ${ctl('age', f.age !== '', `<select id="evAge" title="Alter des Kindes: zeigt Events, deren Altersempfehlung passt. Events ohne Altersangabe bleiben sichtbar.">${opt('', 'Alle Alter', f.age === '')}${[3, 4, 5, 6, 7, 8, 9].map(a => opt(a, `passt für ${a} J.`, f.age === String(a))).join('')}</select>`)}
     <button class="chip${f.free ? ' active' : ''}" data-ev="free">Kostenlos</button>
-    <button class="chip${f.onlyNew ? ' active' : ''}" data-ev="new">Nur neue (${nNew})</button>
-  </div><div class="ev-filters">${arts.map(([a, n]) => `<button class="chip${f.arts.has(a) ? ' active' : ''}" data-art="${escapeHtml(a)}">${escapeHtml(a)} (${n})</button>`).join('')}</div>`;
+    <button class="chip${f.onlyNew ? ' active' : ''}" data-ev="new">Nur neue (${nNew})</button>`;
+  let h = desk ? '' : `<div class="ev-filters">${bar}</div><div class="ev-filters">${arts.map(([a, n]) => `<button class="chip${f.arts.has(a) ? ' active' : ''}" data-art="${escapeHtml(a)}">${escapeHtml(a)} (${n})</button>`).join('')}</div>`;
   const act = [];
-  if (f.days !== 92) act.push(['days', f.days === 7 ? 'Nächste 7 Tage' : 'Nächste 4 Wochen']);
+  if (f.days !== 92) act.push(['days', dayOpts.find(([v]) => v === f.days)[1]]);
   f.cities.forEach(c => act.push(['city:' + c, 'Stadt: ' + c]));
   if (f.radius) act.push(['radius', `Umkreis: ${f.radius} km`]);
   if (f.age !== '') act.push(['age', `passt für ${f.age} J.`]);
-  if (f.free) act.push(['free', 'Kostenlos']);
-  if (f.onlyNew) act.push(['new', 'Nur neue']);
-  f.arts.forEach(a => act.push(['art:' + a, a]));
+  if (!desk) {  // am Desktop zeigen Symbolleiste und Knöpfe das selbst, der zweite Klick hebt auf
+    if (f.free) act.push(['free', 'Kostenlos']);
+    if (f.onlyNew) act.push(['new', 'Nur neue']);
+    f.arts.forEach(a => act.push(['art:' + a, a]));
+  }
   if (searchTerm) act.push(['search', `Suche: „${searchTerm}“`]);
-  if (act.length) h += `<div class="ev-active">${act.map(([k, l]) => `<button class="chip active" data-clear="${escapeHtml(k)}" title="Filter entfernen">${escapeHtml(l)} ✕</button>`).join('')}</div>`;
+  const actHtml = act.length ? `<div class="ev-active">${act.map(([k, l]) => `<button class="chip active" data-clear="${escapeHtml(k)}" title="Filter entfernen">${escapeHtml(l)} ✕</button>`).join('')}</div>` : '';
+  if (desk) {
+    const n = Object.fromEntries(arts), de = x => x.toLocaleString('de-DE'), filtered = act.length || f.arts.size || f.free || f.onlyNew;
+    const shown = [...Object.keys(EV_ART).filter(a => n[a] || f.arts.has(a)), ...arts.map(([a]) => a).filter(a => !EV_ART[a])];
+    const tile = (art, label, color, icon, title, on) => `<button type="button" class="dh-tile${on ? ' on' : ''}" data-art="${escapeHtml(art)}" aria-pressed="${!!on}" title="${escapeHtml(title)}">${evSvg(icon, color)}<span>${escapeHtml(label)}</span></button>`;
+    head.innerHTML = `<div class="dh-ev-tiles" role="group" aria-label="Arten">${tile('', 'Alle', 'var(--accent)', CAT_ICONS.alle, `Alle Arten zeigen (${de(all.length)} Events)`, !f.arts.size)}${shown.map(a => {
+      const [short, color, icon] = EV_ART[a] || [a, '#6b6b66', CAT_ICONS.Sonstiges];
+      return tile(a, short, color, icon, `${a}: ${de(n[a] || 0)} Events. Klick wählt aus, zweiter Klick hebt auf. Mehrere möglich.`, f.arts.has(a));
+    }).join('')}</div><div class="dh-ev-bar">${bar}<span class="dh-ev-count">${de(list.length)} / ${de(all.length)} Events</span>${filtered ? '<button type="button" class="chip reset" data-ev="reset">Filter zurücksetzen</button>' : ''}</div>${actHtml}`;
+  } else { head.innerHTML = ''; h += actHtml; }
   const srcs = (EV.data.sources || []).map(s => s.name).join(', ');
-  h += `<div class="ev-meta">Stand der letzten Suche: ${evFmtDay(EV.data.today)} · ${list.length} von ${all.length} Events
+  h += `<div class="ev-meta">Stand der letzten Suche: ${evFmtDay(EV.data.today)} ${desk ? '' : `· ${list.length} von ${all.length} Events`}
     <span class="ev-info" title="Wöchentlich (montags) automatisch gesammelt aus: ${escapeHtml(srcs)}. Nur Events für Kinder unter 10 Jahren, bis 1 Std. Fahrzeit ab Schwabach sowie Bamberg, Bayreuth und München. Angaben ohne Gewähr – vor dem Besuch beim Veranstalter prüfen. „Neu“ = in den letzten 7 Tagen zuerst gefunden.">ⓘ</span>
     ${MOBILE_MQ.matches ? '· Kategorie-Filter oben wirken hier nicht, die Namenssuche schon.' : ''}</div>`;
   const ongoing = list.filter(e => e.ongoing), dated = list.filter(e => !e.ongoing);
@@ -1530,31 +1591,38 @@ function renderEvents() {
     h += evRow(e, grp);
   }
   wrap.innerHTML = h;
-  if (cityOpen) wrap.querySelector('.ev-multi-list').scrollTop = cityScroll;
-  if (focus) { const t = focus[0] === 'id' ? document.getElementById(focus[1]) : [...wrap.querySelectorAll('[data-city]')].find(x => x.dataset.city === focus[1]); if (t) t.focus({ preventScroll: true }); }
+  if (cityOpen) document.querySelector('#evCities .ev-multi-list').scrollTop = cityScroll;
+  if (focus) {
+    const t = focus[0] === 'id' ? document.getElementById(focus[1]) : [...document.querySelectorAll(`#dhEv [data-${focus[0]}], #evWrap [data-${focus[0]}]`)].find(x => x.dataset[focus[0]] === focus[1]);
+    if (t) (t.id === 'evCities' ? t.querySelector('summary') : t).focus({ preventScroll: true });
+  }
 }
 // Städteliste schließen: Klick daneben oder Esc
 document.addEventListener('click', e => { const d = document.getElementById('evCities'); if (d && d.open && !d.contains(e.target)) d.open = false; }, true);
 document.addEventListener('keydown', e => { const d = document.getElementById('evCities'); if (e.key === 'Escape' && d && d.open) { d.open = false; d.querySelector('summary').focus(); } });
-document.getElementById('eventsPane').addEventListener('change', e => {
+const evOn = (type, fn) => ['eventsPane', 'dhEv'].forEach(id => document.getElementById(id).addEventListener(type, fn));
+evOn('change', e => {
   const f = EV.f;
-  if (e.target.id === 'evDays') f.days = +e.target.value;
+  if (e.target.id === 'evDays') f.days = e.target.value === 'we' ? 'we' : +e.target.value;
   if (e.target.dataset.city) e.target.checked ? f.cities.add(e.target.dataset.city) : f.cities.delete(e.target.dataset.city);
   if (e.target.id === 'evRadius') f.radius = +e.target.value;
   if (e.target.id === 'evAge') f.age = e.target.value;
   renderEvents(); evRenderMap();
 });
-document.getElementById('eventsPane').addEventListener('click', e => {
+const evClearSearch = () => { document.getElementById('search').value = ''; searchTerm = ''; render(); };
+evOn('click', e => {
   const b = e.target.closest('button'); if (!b) return; const f = EV.f;
   if (b.dataset.ev === 'free') f.free = !f.free;
   else if (b.dataset.ev === 'new') f.onlyNew = !f.onlyNew;
+  else if (b.dataset.ev === 'reset') { EV.f = evDefaults(); if (searchTerm) evClearSearch(); }
+  else if (b.dataset.art === '') f.arts.clear();
   else if (b.dataset.art) { f.arts.has(b.dataset.art) ? f.arts.delete(b.dataset.art) : f.arts.add(b.dataset.art); }
   else if (b.dataset.clear) {
     const k = b.dataset.clear;
     if (k === 'days') f.days = 92; else if (k.startsWith('city:')) f.cities.delete(k.slice(5)); else if (k === 'radius') f.radius = 0; else if (k === 'age') f.age = '';
     else if (k === 'free') f.free = false; else if (k === 'new') f.onlyNew = false;
     else if (k.startsWith('art:')) f.arts.delete(k.slice(4));
-    else if (k === 'search') { document.getElementById('search').value = ''; searchTerm = ''; render(); }
+    else if (k === 'search') evClearSearch();
   } else return;
   renderEvents(); evRenderMap();
 });
@@ -1696,7 +1764,7 @@ function syncDeskHead(n) {
   if (n != null) shownCount = n;
   if (MOBILE_MQ.matches || routing) return;
   const all = activeGroups.size === allGroups().length;
-  document.querySelectorAll('.dh-tile').forEach(b => {
+  document.querySelectorAll('#dhTiles .dh-tile').forEach(b => {
     const on = b.dataset.cat === 'alle' ? all : !all && activeGroups.has(b.dataset.cat);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on);
@@ -1742,7 +1810,7 @@ dh('dhAsk').addEventListener('click', async () => {
 document.addEventListener('click', e => { const m = dh('dhMenu'); if (m.open && !m.contains(e.target)) m.open = false; }, true);
 document.addEventListener('keydown', e => { const m = dh('dhMenu'); if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus(); } });
 new ResizeObserver(() => { if (!MOBILE_MQ.matches && viewMode === 'both') map.invalidateSize(); }).observe(dh('deskHead'));
-MOBILE_MQ.addEventListener('change', () => { placeHead(); render(); });
+MOBILE_MQ.addEventListener('change', () => { placeHead(); render(); if (viewMode === 'events') renderEvents(); });
 placeHead();
 
 render();
