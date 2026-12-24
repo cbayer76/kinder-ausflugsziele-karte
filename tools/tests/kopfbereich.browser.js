@@ -14,6 +14,10 @@ const chips = () => [...document.querySelectorAll('#dhChips button')].map(b => b
 const total = DATA.filter(p => !deletedNames.has(p.name)).length, by = f => DATA.filter(p => !deletedNames.has(p.name) && f(p)).length;
 
 ok('Start zeigt alle Orte', count() === total && on() === 'alle', [count(), on()]);
+const sw = $('#dhSwitch .map-switch'), swA = sw.querySelector('a').getBoundingClientRect(), swOn = sw.querySelector('.on').getBoundingClientRect();
+ok('Umschalter: Kinder aktiv, Link zur anderen Karte', sw.querySelector('.on').textContent.trim() === 'Kinder' && sw.querySelector('a').href === 'https://cbayer76.github.io/erwachsenen-ausflugsziele-karte/' && sw.querySelector('a').textContent.trim() === 'Erwachsene');
+ok('Umschalter: Erwachsene links, Kinder rechts, groß genug', swA.height >= 38 && swOn.height >= 38 && swA.left < swOn.left, [swA.left, swOn.left, swA.height]);
+ok('Umschalter ganz links und nichts überlappt', sw.getBoundingClientRect().left < 20 && [...document.querySelectorAll('.dh-row > *')].filter(e => e.id !== 'dhBrand').every((e, i, l) => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && l.slice(i + 1).every(f => { const s = f.getBoundingClientRect(); return r.right <= s.left + 1 || s.right <= r.left + 1 || r.bottom <= s.top + 1 || s.bottom <= r.top + 1; }); }));
 ok('10 Symbole', document.querySelectorAll('.dh-tile').length === 10);
 ok('jedes Symbol gezeichnet', [...document.querySelectorAll('.dh-tile svg')].every(s => s.children.length));
 for (const g of Object.keys(GROUPS)) { tile(g).click(); ok('nur ' + g, count() === by(p => p.group === g) && on() === g, [count(), on()]); tile(g).click(); ok('zweiter Klick hebt auf: ' + g, count() === total && on() === 'alle'); }
@@ -36,7 +40,7 @@ $('#resetFilters').click(); ok('Zurücksetzen leert das Suchfeld', $('#dhQuery')
 const menu = $('#dhMenu'); $('#dhMenu summary').click(); await wait(20);
 const need = ['mapBoundsLabel', 'otherLabel', 'eventsMapLabel', 'evPushBtn', 'exportJson', 'exportCsv', 'realAiKeyBtn', 'statsBar'];
 ok('Menü enthält alle alten Funktionen', menu.open && need.every(id => menu.contains(document.getElementById(id)) && document.getElementById(id).offsetHeight > 0), need.filter(id => !menu.contains(document.getElementById(id))));
-ok('Wechsel zur Erwachsenenkarte im Menü', !!menu.querySelector('.map-switch a[href]'));
+ok('Wechsel nicht mehr im Menü', !menu.querySelector('.map-switch'));
 const r = $('.dh-panel').getBoundingClientRect(); ok('Menü liegt im Fenster', r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0);
 ok('Menü liegt über der Karte', $('.dh-panel').contains(document.elementFromPoint(r.left + 20, r.bottom - 12)));
 $('#mapBoundsToggle').click(); map.setZoom(10, { animate: false }); await wait(300);

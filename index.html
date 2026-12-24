@@ -350,7 +350,15 @@
     .desk-head button, .desk-head summary { font-family: inherit; }
     .desk-head :is(button, summary, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .dh-row { display: flex; align-items: center; gap: 12px; }
-    #dhBrand { font-size: 17px; font-weight: 700; white-space: nowrap; }
+    #dhBrand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #dhSwitch { flex: 0 0 auto; display: flex; }
+    #dhSwitch .map-switch { margin: 0; border: 1px solid var(--accent); border-radius: 10px; font-size: 14px; }
+    #dhSwitch .map-switch > * { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; font-weight: 600; background: #fff; color: var(--accent-hover); }
+    #dhSwitch .map-switch > a:hover { background: #e3f1e6; }
+    #dhSwitch .map-switch > a:focus-visible { outline-offset: -3px; }
+    #dhSwitch .map-switch > .on { background: var(--accent); color: #fff; }
+    #dhSwitch .sw-adults { order: 1; }
+    #dhSwitch .sw-kids { order: 2; }
     .dh-search { flex: 1 1 200px; min-width: 0; max-width: 620px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 10px; border: 1px solid #c9c9c4; border-radius: 10px; background: #fff; color: var(--text-muted); }
     .dh-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(47,111,79,.18); }
     .dh-search svg { width: 17px; height: 17px; }
@@ -374,8 +382,6 @@
     .dh-panel .chip.active { background: #e3f1e6; }
     #dhTools #exportJson::after, #dhTools #exportCsv::after { content: " – alle Orte herunterladen"; }
     #dhTools #realAiKeyBtn::after { content: " – API-Key für „KI fragen“"; }
-    .dh-panel .map-switch { margin: 2px 16px 4px; font-size: 12.5px; }
-    .dh-panel .map-switch a, .dh-panel .map-switch span { padding: 5px 14px; }
     .dh-info { border-top: 1px solid var(--border); margin-top: 8px; padding: 8px 16px 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
     .dh-info .sub, .dh-info .stats-bar { display: block; margin: 0; font-size: inherit; font-weight: 400; color: inherit; }
     .dh-cats { display: flex; align-items: stretch; margin-top: 6px; }
@@ -399,9 +405,15 @@
   }
   @media not all and (max-width: 600px) { @media (max-width: 900px) {
     .dh-row { gap: 8px; }
+    #dhSwitch .map-switch > * { padding: 0 10px; font-size: 13px; }
+    #dhSwitch svg { display: none; }
     #dhView .view-seg button { padding: 0 9px; font-size: 12.5px; }
     .dh-tile { font-size: 11px; }
     .dh-count { flex-basis: 92px; }
+  } }
+  @media not all and (max-width: 600px) { @media (max-width: 760px) {
+    .dh-row { flex-wrap: wrap; }
+    .dh-search { order: 5; flex-basis: 100%; max-width: none; }
   } }
 
   #lockScreen {
@@ -444,13 +456,13 @@
   <header>
     <div class="desk-head" id="deskHead">
       <div class="dh-row">
-        <span id="dhBrand" role="heading" aria-level="1">For Kids</span>
+        <span id="dhBrand" role="heading" aria-level="1">For Kids – Ausflugsziele-Karte</span>
+        <span id="dhSwitch"></span>
         <div class="dh-search" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="dhQuery" type="search" autocomplete="off" aria-label="Suche" placeholder="Ort suchen oder Frage stellen" /><button type="button" id="dhAsk" title="Stellt den eingegebenen Text als Frage an Claude. Kostenpflichtig über deinen eigenen API-Key, wird nur beim Klick gesendet.">KI fragen</button></div>
         <span id="dhView"></span>
         <details id="dhMenu"><summary aria-label="Mehr: Karten-Optionen, Export, Benachrichtigungen" title="Mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></summary>
           <div class="dh-panel">
             <h2>Auf der Karte</h2><div id="dhMapOpts"></div>
-            <h2>Karte wechseln</h2><div id="dhSwitch"></div>
             <h2>Daten und Hinweise</h2><div id="dhTools"></div>
             <div class="dh-info" id="dhInfo"></div>
           </div></details>
@@ -460,7 +472,7 @@
     </div>
     <div class="old-head">
       <h1>For Kids – Ausflugsziele-Karte</h1>
-      <span class="map-switch"><span class="on">Kinder</span><a href="https://cbayer76.github.io/erwachsenen-ausflugsziele-karte/">Erwachsene</a></span>
+      <span class="map-switch"><span class="on sw-kids" aria-current="page"><svg class="d-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5c5.667 4.667 11.333 4.667 17 0"/><path d="M19 18.5l-2 -8.5l1 -2l2 1l1.5 -1.5l-2.5 -4.5c-5.052 .218 -5.99 3.133 -7 6h-6a3 3 0 0 0 -3 3"/><path d="M5 18.5l2 -9.5"/><path d="M8 20l2 -5h4l2 5"/></svg>Kinder</span><a class="sw-adults" href="https://cbayer76.github.io/erwachsenen-ausflugsziele-karte/" title="Zur Erwachsenenkarte wechseln"><svg class="d-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Erwachsene</a></span>
       <span class="sub">Fahrzeit ab Schwabach (echte Route) · Stand: 20.08.2026</span>
       <span id="statsBar" class="stats-bar"></span>
       <button id="filterToggle" class="filter-toggle" type="button"><span>☰ Filter und Suche</span><span id="filterToggleInfo">▾</span></button>
@@ -1612,7 +1624,7 @@ document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('cl
 
 // ---------- Kopfbereich Desktop ----------
 // Die vorhandenen Bedienelemente werden am Desktop in den neuen Kopf umgehängt und mobil an ihren alten Platz zurück.
-// Symbole: Lucide (ISC-Lizenz, lucide.dev), Spielplatz selbst gezeichnet.
+// Symbole: Lucide (ISC-Lizenz, lucide.dev), Spielplatz selbst gezeichnet. Schaukelpferd im Umschalter: Tabler (MIT-Lizenz, tabler.io).
 const CAT_ICONS = {
   "alle": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>",
   "Freizeitpark": "<path d=\"M6 19V5\"/><path d=\"M10 19V6.8\"/><path d=\"M14 19v-7.8\"/><path d=\"M18 5v4\"/><path d=\"M18 19v-6\"/><path d=\"M22 19V9\"/><path d=\"M2 19V9a4 4 0 0 1 4-4c2 0 4 1.33 6 4s4 4 6 4a4 4 0 1 0-3-6.65\"/>",
