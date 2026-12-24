@@ -58,6 +58,7 @@ Gibt es für eine Quelle ein Skript, dann das Skript benutzen und die Datei nich
 
 - **Doppelte:** gleicher Titel, gleicher Ort und gleicher Beginn. Alterszusätze wie „(6+)“ zählen nicht. Der Ort gilt auch bei anderer Schreibweise als gleich („Theater Mummpitz im Kachelbau“). Verschiedene Häuser bleiben getrennt, auch bei gleichem Titel und gleicher Uhrzeit. Titelvarianten („Conni – Musical“ / „Conni – Das Musical“) werden nur zwischen verschiedenen Quellen zusammengefasst.
 - **„Neu“** gilt je Stück und Ort, nicht je Termin. Die Liste `pieces` in `events.json` merkt sich jedes bekannte Stück gut 400 Tage über den letzten Termin hinaus. Sie darf nicht gelöscht werden, sonst gilt alles wieder als neu.
+- **Vorrang:** Beim Zusammenfassen gewinnt die Seite des Theaters selbst vor Sammelseiten; fehlt dort Alter, Preis oder Link, kommt die Angabe aus der anderen Quelle.
 - **Münchner Umland:** Quellen mit `venue.area: "München"` zählen bis 50 km um München zur Stadt München. Die Adresse zeigt den echten Ort.
 
 ## Danach

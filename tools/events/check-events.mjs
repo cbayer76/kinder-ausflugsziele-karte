@@ -2,7 +2,7 @@
 // usage: node check-events.mjs [pfad/zu/events.json]
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { eventKey, isCourseOrAdult, ageFits, artOf, priceInfo, isOngoing, inRegion, regionCity, inWindow, isNew, coreTitle, sameVenue, sameTitle, mergeDuplicates, findPiece, rememberPiece, prunePieces } from './lib.mjs';
+import { eventKey, isCourseOrAdult, ageFits, artOf, priceInfo, isOngoing, inRegion, regionCity, inWindow, isNew, coreTitle, sameVenue, sameTitle, mergeDuplicates, findPiece, rememberPiece, markPieces, prunePieces } from './lib.mjs';
 import { parseList, parseDetail, parseWhen, ageFrom, isCourse, toEvent } from './fetch-in-muenchen.mjs';
 
 let fails = 0; const t = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '–', e.message); } };
@@ -64,6 +64,10 @@ t('Zusammenfassen: Doppelte weg, gleiche Stücke an zwei Orten bleiben', () => {
   const r = merge([E('a', 'Ox und Esel', 'Theater Mummpitz im Kachelbau', N), E('b', 'Ox und Esel (6+)', 'Theater Mummpitz', N, undefined, { age: { min: 6 } }), E('a', 'Schneewittchen', 'Marionettentheater Bille', M), E('b', 'Schneewittchen', 'Münchner Marionettentheater', M)]);
   assert.equal(r.merged, 1); assert.equal(r.events.length, 3); assert.equal(r.events[0].source, 'b'); assert.deepEqual(r.events[0].alsoIn, ['a']);
 });
+t('Zusammenfassen: fehlendes Alter, Preis und Link kommen aus der anderen Quelle', () => {
+  const [e] = merge([E('a', 'X', 'TamS', M, undefined, { age: { min: 4 } }), E('b', 'X', 'TamS', M, undefined, { cost: '9 €', organizerUrl: 'https://x.de' })]).events;
+  assert.deepEqual([e.source, e.age.min, e.cost, e.organizerUrl], ['a', 4, '9 €', 'https://x.de']);
+});
 t('Zusammenfassen: andere Uhrzeit bleibt, Titelvarianten nur über Quellen hinweg', () => {
   assert.equal(merge([E('a', 'X Stück', 'TamS', M), E('a', 'X Stück', 'TamS', M, '2027-01-30 17:00:00')]).events.length, 2);
   assert.equal(merge([E('a', 'Vorlesezeit', 'TamS', M), E('a', 'Vorlesezeit auf Türkisch', 'TamS', M)]).events.length, 2);
@@ -76,6 +80,15 @@ t('Neu: weiterer Termin eines bekannten Stücks ist nicht neu, anderer Ort schon
   assert.equal(findPiece(p, 'Peter Pan', { name: 'Tafelhalle', city: N }), null); assert.equal(findPiece(p, 'Pinocchio', { name: 'Theater Mummpitz', city: N }), null);
   rememberPiece(p, 'Peter Pan', { name: 'Theater Mummpitz', city: N }, { firstSeen: '2027-01-04', baseline: false, seen: '2027-01-04' });
   assert.deepEqual(p['peter pan'], [{ v: 'Theater Mummpitz', c: N, f: '2026-12-21', l: '2027-01-04', b: 1 }]);
+});
+t('Neu: alle Termine eines Stücks am selben Ort haben denselben Stand (Fall „Conni“ vom 24.12.2026)', () => {
+  const pl = { name: 'Alte Kongresshalle', city: M }, ev = (...titles) => ({ variants: titles.map(title => ({ title, place: pl })) });
+  for (const order of [[0, 1, 2], [2, 1, 0], [1, 0, 2]]) {
+    const p = {}; rememberPiece(p, 'Conni – Musical', pl, { firstSeen: '2026-12-23', baseline: true, seen: '2026-12-23' });
+    const list = [ev('Conni - Das Musical'), ev('Conni - Das Musical', 'Conni – Musical'), ev('Pumuckl')], r = markPieces(p, order.map(i => list[i]), '2026-12-24');
+    assert.deepEqual(order.map((o, n) => [o, r[n].firstSeen, r[n].baseline]).sort((a, b) => a[0] - b[0]), [[0, '2026-12-23', true], [1, '2026-12-23', true], [2, '2026-12-24', false]]);
+  }
+  assert.deepEqual(markPieces({}, [ev('Pumuckl')], '2026-12-24', true), [{ firstSeen: '2026-12-24', baseline: true }]);
 });
 t('Neu: nach über 400 Tagen Pause wieder neu', () => { const p = { x: [{ v: 'a', c: 'b', f: '2025-01-01', l: '2025-06-01' }], y: [{ v: 'a', c: 'b', f: '2025-01-01', l: '2026-12-01' }] }; assert.deepEqual(Object.keys(prunePieces(p, '2026-12-24')), ['y']); });
 // --- in-muenchen lesen ---

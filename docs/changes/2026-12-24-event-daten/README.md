@@ -8,7 +8,7 @@ Drei Korrekturen am Datenbau des Event-Anzeigers. Die Seite selbst (`index.html`
 
 Dazu: Orte im Münchner Umland zählen weiter zu München, die Adresse zeigt jetzt den echten Ort. Veraltete Termine einer nicht erreichbaren Quelle fallen heraus.
 
-| Vorher | Nachher (Testbau) |
+| Vorher | Nachher |
 |---|---|
 | ![Vorher](peppa-vorher.png) | ![Nachher](peppa-nachher.png) |
 

@@ -136,7 +136,8 @@ export function mergeDuplicates(list, place, score = () => 0) {
   return { merged, events: out.map(({ items }) => {
     const best = items.reduce((a, b) => score(b) > score(a) ? b : a);
     const also = [...new Set(items.flatMap(i => [i.source, ...(i.alsoIn || [])]))].filter(s => s !== best.source);
-    return { ...best, alsoIn: also, variants: items.map(i => ({ title: i.title, place: place(i) })) };
+    const fill = {}; for (const f of ['age', 'cost', 'organizerUrl']) if (!best._kept && !best[f]) { const o = items.find(i => i[f]); if (o) fill[f] = o[f]; }   // fehlende Angaben aus der anderen Quelle
+    return { ...best, ...fill, alsoIn: also, variants: items.map(i => ({ title: i.title, place: place(i) })) };
   }) };
 }
 
@@ -150,6 +151,28 @@ export function rememberPiece(pieces, title, place, { firstSeen, baseline, seen 
   if (p) { if (firstSeen < p.f) p.f = firstSeen; if (baseline) p.b = 1; if (seen > p.l) p.l = seen; return p; }
   const n = { v: place.name || '', c: place.city || '', ...(place.lat && !place.approx ? { lat: +place.lat.toFixed(4), lon: +place.lon.toFixed(4) } : {}), f: firstSeen, l: seen, ...(baseline ? { b: 1 } : {}) };
   (pieces[coreTitle(title)] ||= []).push(n); return n;
+}
+// Bestimmt für alle Events „bekannt oder neu“ und trägt alle Schreibweisen in pieces ein. Alle Termine eines Stücks an einem Ort bekommen
+// denselben Stand – auch wenn nur einer davon über eine andere Schreibweise als bekannt erkannt wird.
+export function markPieces(pieces, events, today, baseline = false) {
+  const hits = e => e.variants.map(v => findPiece(pieces, v.title, v.place)).filter(Boolean);
+  let open = events;
+  for (let before = -1; open.length !== before;) {   // bekannte Stücke zuerst; ihre Schreibweisen machen weitere Termine bekannt
+    before = open.length;
+    open = open.filter(e => {
+      const k = hits(e); if (!k.length) return true;
+      const firstSeen = k.map(p => p.f).sort()[0], isBase = k.some(p => p.b);
+      for (const v of e.variants) rememberPiece(pieces, v.title, v.place, { firstSeen, baseline: isBase, seen: today });
+      return false;
+    });
+  }
+  for (const e of open) for (const v of e.variants) rememberPiece(pieces, v.title, v.place, { firstSeen: today, baseline, seen: today });
+  // Stände angleichen, bis sich nichts mehr ändert, dann ablesen
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const e of events) { const k = hits(e), f = k.map(p => p.f).sort()[0], b = k.some(p => p.b); for (const p of k) if (p.f !== f || !!p.b !== b) { p.f = f; if (b) p.b = 1; changed = true; } }
+  }
+  return events.map(e => { const p = hits(e)[0]; return { firstSeen: p.f, baseline: !!p.b }; });
 }
 // Nach gut einem Jahr ohne Termin vergessen – dann ist das Stück wieder neu
 export function prunePieces(pieces, today, days = 400) {

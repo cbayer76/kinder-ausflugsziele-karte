@@ -3,7 +3,7 @@
 // --baseline: erster Lauf, nichts wird als „Neu“ markiert.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { HOME, WINDOW_DAYS, eventKey, venueKey, isCourseOrAdult, ageFits, artOf, priceInfo, isOngoing, inRegion, regionCity, inWindow, haversine, mergeDuplicates, findPiece, rememberPiece, prunePieces } from './lib.mjs';
+import { HOME, WINDOW_DAYS, eventKey, venueKey, isCourseOrAdult, ageFits, artOf, priceInfo, isOngoing, inRegion, regionCity, inWindow, haversine, mergeDuplicates, rememberPiece, markPieces, prunePieces } from './lib.mjs';
 
 const UA = 'kinder-ausflugsziele-karte (https://github.com/cbayer76/kinder-ausflugsziele-karte)';
 const ROOT = new URL('../../', import.meta.url);
@@ -101,20 +101,24 @@ for (let i = 0; i < needDrive.length; i += 80) {
 
 // --- Doppelte über alle Quellen zusammenfassen (Titel + Ort + Beginn) ---
 const place = e => e._kept ? { name: e.venue, city: e.city, lat: e.lat, lon: e.lon, approx: e.approx } : { ...(venues[venueKey(e.venue)] || {}), name: e.venue.name, city: regionCity(e.venue, venues[venueKey(e.venue)]) };
-const score = e => (e._kept ? 0 : 10) + (e.age ? 2 : 0) + (e.cost ? 1 : 0) + (e.organizerUrl ? 1 : 0);
+const OWN = ['mummpitz', 'pfuetze', 'mtfk', 'marionetten'];   // die Theater selbst haben Vorrang vor Sammelseiten
+const score = e => (e._kept ? 0 : 10) + (OWN.includes(e.source) ? 5 : 0) + (e.age ? 2 : 0) + (e.cost ? 1 : 0) + (e.organizerUrl ? 1 : 0);
 { const m = mergeDuplicates(list, place, score); list = m.events; stats.doppelt = m.merged; }
 
 // --- Region, Felder, „Neu“ ---
-const events = [], remember = [], known0 = structuredClone(pieces);
-for (const e of list) {
-  // Bekannt, wenn das Stück an diesem Ort (in irgendeiner Schreibweise) schon einmal da war – ein weiterer Termin ist nicht „Neu“
-  const known = e.variants.map(v => findPiece(known0, v.title, v.place)).filter(Boolean);
-  const firstSeen = known.length ? known.map(p => p.f).sort()[0] : today, isBase = known.length ? known.some(p => p.b) : baseline;
-  if (e._kept) { const { _kept, variants, ...rest } = e; events.push({ ...rest, key: eventKey(e), firstSeen, baseline: isBase, stale: true }); remember.push([e, firstSeen, isBase]); continue; }
-  const v = venues[venueKey(e.venue)];
-  if (!v) { stats.ortUnbekannt++; continue; }
-  const city = regionCity(e.venue, v);
-  if (!inRegion(city, v.driveMin)) { stats.region++; continue; }
+list = list.filter(e => {
+  if (e._kept) return true; const v = venues[venueKey(e.venue)];
+  if (!v) { stats.ortUnbekannt++; return false; }
+  if (!inRegion(regionCity(e.venue, v), v.driveMin)) { stats.region++; return false; }
+  return true;
+});
+// Ein weiterer Termin eines bekannten Stücks am selben Ort ist nicht „Neu“
+const marks = markPieces(pieces, list, today, baseline); prunePieces(pieces, today);
+const events = [];
+for (const [i, e] of list.entries()) {
+  const { firstSeen, baseline: isBase } = marks[i];
+  if (e._kept) { const { _kept, variants, ...rest } = e; events.push({ ...rest, key: eventKey(e), firstSeen, baseline: isBase, stale: true }); continue; }
+  const v = venues[venueKey(e.venue)], city = regionCity(e.venue, v);
   const { price, free } = priceInfo(e.cost);
   events.push({
     key: eventKey({ ...e, city }), title: e.title, art: e.art || artOf(e), start: e.start.replace(' ', 'T').slice(0, 16), end: e.end ? e.end.replace(' ', 'T').slice(0, 16) : null,
@@ -127,10 +131,7 @@ for (const e of list) {
     url: [e.organizerUrl, e.sourceUrl].map(u => (u || '').trim()).map(u => /^https?:\/\//.test(u) ? u : /^www\.|^[\w-]+\.[a-z]{2,}(\/|$)/i.test(u) ? 'https://' + u : '').find(Boolean) || null, sourceUrl: e.sourceUrl, source: e.source, alsoIn: e.alsoIn || [],
     firstSeen, baseline: isBase, checked: today,
   });
-  remember.push([e, firstSeen, isBase]);
 }
-for (const [e, firstSeen, isBase] of remember) for (const v of e.variants) rememberPiece(pieces, v.title, v.place, { firstSeen, baseline: isBase, seen: today });
-prunePieces(pieces, today);
 events.sort((a, b) => a.start.localeCompare(b.start) || (a.city === 'Schwabach' ? -1 : 0) - (b.city === 'Schwabach' ? -1 : 0) || a.title.localeCompare(b.title));
 
 const out = { generatedAt: new Date().toISOString(), today, windowDays: WINDOW_DAYS, sources: sources.map(s => ({ ...s, used: events.filter(e => e.source === s.id).length })), stats, venues, pieces, events };
